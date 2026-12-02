@@ -1,0 +1,136 @@
+% !TEX root = ../main.tex
+\chapter{GIỚI THIỆU TỔNG QUAN \& TỰ ĐÁNH GIÁ}
+
+\section{Mục tiêu đồ án}
+Mục tiêu chính của đồ án của đồ án này là: 
+
+\begin{itemize}
+    \item \textbf{Cài đặt thủ công:} Tự thiết kế và cài đặt các thuật toán xử lý ảnh số cơ bản từ định nghĩa toán học thuần túy trên ngôn ngữ Python kết hợp mảng số học NumPy ở cấp độ điểm ảnh và tích chập ma trận.
+    \item \textbf{Khảo sát 4 nhóm bài toán nền tảng:}
+    \begin{itemize}
+        \item \textbf{Nhóm 1 - Biến đổi màu:} Biến đổi độ sáng, độ tương phản tuyến tính, co giãn dải mức xám, biến đổi phi tuyến Logarithm, biến đổi lũy thừa Gamma, và cân bằng lược đồ xám chuẩn 5 bước.
+        \item \textbf{Nhóm 2 - Biến đổi hình học:} Biến đổi Affine 2D tổng quát, khảo sát điều kiện khả nghịch qua định thức Jacobian, phân tích hạn chế lỗ trống của phương pháp ánh xạ thuận và hiện thực phương pháp ánh xạ ngược kết hợp nội suy láng giềng gần nhất và nội suy song tuyến tính.
+        \item \textbf{Nhóm 3 - Làm trơn ảnh:} Cài đặt đầy đủ 7 thuật toán lý thuyết gồm bộ lọc trung bình, bộ lọc Gaussian, bộ lọc trung vị, bộ lọc trung bình có ràng buộc dải mức xám, bộ lọc trung bình có trọng số gradient bảo toàn biên, bộ lọc trung bình dựa trên 8 mặt nạ quay, và bộ lọc sai số bình phương trung bình tối tiểu.
+        \item \textbf{Nhóm 4 - Phát hiện biên cạnh:} Các toán tử đạo hàm bậc nhất (Prewitt, Sobel, Frei-Chen, Roberts), đạo hàm bậc hai (Laplace, LoG dạng nón Mexico) và quy trình 5 bước tối ưu của thuật toán Canny.
+    \end{itemize}
+    \item \textbf{Đánh giá và so sánh đối chứng:} Đo đạc sai số định lượng (MSE, PSNR, SSIM) \cite{wang2004image} và thời gian thực thi so với các hàm có sẵn được tối ưu hóa ở mức C/C++ trong thư viện chuẩn OpenCV \cite{opencv_docs}.
+\end{itemize}
+
+\section{Bảng tự đánh giá mức độ hoàn thành công việc}
+Bảng \ref{tab:self_evaluation} dưới đây thể hiện kết quả tự đánh giá mức độ hoàn thành đối với từng nội dung yêu cầu của bài tập:
+
+\begin{table}[H]
+\centering
+\singlespacing
+\caption{Bảng tự đánh giá mức độ hoàn thành các yêu cầu của Bài tập thực hành \#01}
+\label{tab:self_evaluation}
+\fontsize{8.5pt}{11.5pt}\selectfont
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{|C{1.0cm}|L{2.8cm}|Y|C{1.8cm}|}
+\hline
+\textbf{STT} & \textbf{Nội dung yêu cầu} & \textbf{Chi tiết thực hiện và chức năng đã cài đặt} & \textbf{Tỷ lệ hoàn thành} \\ \hline
+
+1 & \textbf{Biến đổi màu} & 
+- Chuyển đổi BGR sang ảnh mức xám theo chuẩn ITU-R BT.601 ($0.299R + 0.587G + 0.114B$).\newline
+- Biến đổi tuyến tính mức xám $g = a \cdot f + b$ (tinh chỉnh tương phản và độ sáng).\newline
+- Co giãn dải mức xám cực tiểu - cực đại ($[f_{\min}, f_{\max}] \to [0, 255]$).\newline
+- Biến đổi phi tuyến Logarithm và biến đổi lũy thừa Gamma ($c \cdot f^\gamma$).\newline
+- Cân bằng lược đồ xám đầy đủ 5 bước toán học rời rạc. & \textbf{100\%} \\ \hline
+
+2 & \textbf{Biến đổi hình học} & 
+- Xây dựng ma trận Affine $3 \times 3$ trong tọa độ thuần nhất: tịnh tiến, thu phóng, xoay quanh tâm bất kỳ, biến dạng trượt.\newline
+- Kiểm tra điều kiện khả nghịch qua định thức Jacobian $J \neq 0$ và tính ma trận nghịch đảo $T^{-1}$.\newline
+- Minh họa hiện tượng lỗ trống của ánh xạ thuận; triệt tiêu bằng ánh xạ ngược.\newline
+- Cài đặt 2 phương pháp nội suy mức xám: láng giềng gần nhất và song tuyến tính. & \textbf{100\%} \\ \hline
+
+3 & \textbf{Thuật toán làm trơn ảnh} & 
+Cài đặt \textbf{đầy đủ 7 thuật toán} theo tài liệu lý thuyết trên lớp:\newline
+- Bộ lọc trung bình.\newline
+- Bộ lọc Gaussian.\newline
+- Bộ lọc trung vị.\newline
+- Bộ lọc trung bình có ràng buộc dải mức xám ($|f(x,y) - f(x-i, y-j)| \le \theta$).\newline
+- Bộ lọc trung bình có trọng số gradient bảo toàn biên cạnh.\newline
+- Bộ lọc trung bình dựa trên 8 mặt nạ quay tìm phương có phương sai nhỏ nhất.\newline
+- Bộ lọc sai số bình phương trung bình tối tiểu. & \textbf{100\%} \\ \hline
+
+4 & \textbf{Phát hiện biên cạnh} & 
+Cài đặt \textbf{đầy đủ các toán tử} lý thuyết:\newline
+- Đạo hàm bậc nhất: Prewitt ($k=1$), Sobel ($k=2$), Frei-Chen ($k=\sqrt{2}$), Roberts ($2 \times 2$).\newline
+- Đạo hàm bậc hai: Laplace ($3 \times 3$), LoG dạng nón Mexico ($5 \times 5$).\newline
+- Thuật toán Canny chuẩn 5 bước: Làm mịn Gaussian $\to$ Gradient $\to$ Nén phi cực đại (NMS) $\to$ Ngưỡng kép $\to$ Theo vết liên thông bằng ngưỡng trễ. & \textbf{100\%} \\ \hline
+
+5 & \textbf{So sánh kết quả và hiệu năng} & 
+- Đánh giá định lượng: Tính toán đầy đủ sai số MSE, PSNR (dB) và chỉ số tương đồng SSIM.\newline
+- Đo thời gian thực thi trung bình qua nhiều lần lặp đối sánh trực tiếp với hàm tối ưu của OpenCV.\newline
+- Ghép lưới trực quan hóa toàn diện ảnh kết quả và biểu đồ so sánh. & \textbf{100\%} \\ \hline
+
+\end{tabularx}
+\end{table}
+
+\clearpage
+\section{Danh mục các chức năng có trong chương trình}
+Tổng hợp danh mục toàn bộ các chức năng đã được xây dựng hoàn chỉnh trong đồ án, bao gồm tên hàm cài đặt thủ công trong các module, tóm tắt nhiệm vụ và số hiệu hình ảnh minh chứng kết quả thực nghiệm tương ứng:
+
+\begingroup
+\singlespacing
+\fontsize{9pt}{12.5pt}\selectfont
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|C{1.3cm}|L{2.7cm}|L{4.8cm}|L{4.4cm}|C{1.5cm}|}
+\caption{Danh mục chức năng cài đặt trong chương trình và hình ảnh minh chứng} \label{tab:functions_list} \\
+\hline
+\textbf{Nhóm} & \textbf{Chức năng} & \textbf{Hàm thực thi (Module)} & \textbf{Tóm tắt nhiệm vụ} & \textbf{Minh chứng} \\ \hline
+\endfirsthead
+
+\multicolumn{5}{c}%
+{{\bfseries Bảng \thetable: Danh mục chức năng cài đặt trong chương trình (tiếp theo)}} \\[0.5ex]
+\hline
+\textbf{Nhóm} & \textbf{Chức năng} & \textbf{Hàm thực thi (Module)} & \textbf{Tóm tắt nhiệm vụ} & \textbf{Minh chứng} \\ \hline
+\endhead
+
+\hline
+\multicolumn{5}{|r|}{{\textit{Xem tiếp ở trang sau...}}} \\ \hline
+\endfoot
+
+\hline
+\endlastfoot
+
+\multirow{6}{*}{\textbf{Màu sắc}} 
+& BGR $\to$ Mức xám & \texttt{bgr\_to\_grayscale} & Chuyển đổi màu theo ITU-R BT.601 & Hình II.1 \\ \cline{2-5}
+& Tuyến tính mức xám & \texttt{linear\_transform} & Tinh chỉnh tương phản $a$ và độ sáng $b$ & Hình II.1 \\ \cline{2-5}
+& Co giãn tương phản & \texttt{contrast\_stretching} & Co giãn dải $[f_1, f_2] \to [g_1, g_2]$ & Hình II.1 \\ \cline{2-5}
+& Biến đổi Logarithm & \texttt{log\_transform} & Mở rộng vùng tối, nén vùng sáng & Hình II.1 \\ \cline{2-5}
+& Biến đổi Gamma & \texttt{gamma\_transform} & Điều chỉnh phi tuyến lũy thừa dải sáng & Hình II.1 \\ \cline{2-5}
+& Cân bằng lược đồ & \texttt{histogram\_equalization} & Phân bố đều mức xám chuẩn 5 bước & Hình II.2 \\ \hline
+
+\multirow{6}{*}{\textbf{Hình học}}
+& Ma trận Affine 2D & \texttt{create\_*\_matrix} & Khởi tạo ma trận tịnh tiến, xoay, phóng, trượt & Hình III.2 \\ \cline{2-5}
+& Kiểm tra Jacobian & \texttt{compute\_jacobian\_and\_inverse} & Tính định thức $J \neq 0$ và ma trận nghịch đảo $T^{-1}$ & Mục III.1.2 \\ \cline{2-5}
+& Ánh xạ thuận & \texttt{forward\_mapping} & Ánh xạ thuận $(x,y) \to (x', y')$ (gây lỗ trống) & Hình III.1 \\ \cline{2-5}
+& Ánh xạ ngược & \texttt{affine\_backward\_mapping} & Ánh xạ ngược $(x', y') \to (x, y)$ (triệt lỗ trống) & Hình III.1, III.2 \\ \cline{2-5}
+& Nội suy láng giềng & \texttt{interpolate\_nearest} & Lấy mức xám điểm nguyên lân cận gần nhất & Hình III.1 \\ \cline{2-5}
+& Nội suy song tuyến & \texttt{interpolate\_bilinear} & Tổ hợp 4 điểm lân cận theo trọng số diện tích & Hình III.1, III.2 \\ \hline
+\pagebreak
+
+\multirow{7}{*}{\textbf{Làm trơn}}
+& Bộ lọc trung bình & \texttt{box\_filter} & Tích chập mặt nạ đều $3 \times 3$ làm mịn ảnh & Hình IV.1, IV.2, IV.3 \\ \cline{2-5}
+& Bộ lọc Gaussian & \texttt{gaussian\_filter} & Mặt nạ phân bố chuẩn 2D tự sinh đẳng hướng & Hình IV.1, IV.2, IV.3 \\ \cline{2-5}
+& Bộ lọc trung vị & \texttt{median\_filter} & Sắp xếp lân cận, triệt tiêu nhiễu muối tiêu & Hình IV.1, IV.2, IV.3 \\ \cline{2-5}
+& TB có ràng buộc & \texttt{constrained\_averaging} & Lọc có điều kiện theo dải mức xám cho phép & Hình IV.1, IV.2 \\ \cline{2-5}
+& Trọng số gradient & \texttt{gradient\_weighted\_filter} & Gán trọng số nghịch đảo gradient bảo toàn biên & Hình IV.1, IV.2 \\ \cline{2-5}
+& Mặt nạ quay 8 hướng & \texttt{rotated\_mask\_filter} & Chọn mặt nạ con có phương sai tối tiểu & Hình IV.1, IV.2 \\ \cline{2-5}
+& Bộ lọc MMSE & \texttt{mmse\_filter} & Lọc thích nghi tối ưu tỷ số phương sai nhiễu & Hình IV.1, IV.2 \\ \hline
+
+\multirow{7}{*}{\textbf{Biên cạnh}}
+& Toán tử Prewitt & \texttt{prewitt\_edge} & Đạo hàm bậc nhất mặt nạ $3 \times 3$ ($k=1$) & Hình V.1 \\ \cline{2-5}
+& Toán tử Sobel & \texttt{sobel\_edge} & Đạo hàm bậc nhất chống nhiễu ($k=2$) & Hình V.1 \\ \cline{2-5}
+& Toán tử Frei-Chen & \texttt{freichen\_edge} & Đạo hàm bậc nhất đẳng hướng ($k=\sqrt{2}$) & Hình V.1 \\ \cline{2-5}
+& Toán tử Roberts & \texttt{roberts\_edge} & Đạo hàm chéo bậc nhất cửa sổ $2 \times 2$ & Hình V.1 \\ \cline{2-5}
+& Toán tử Laplace & \texttt{laplace\_edge} & Đạo hàm bậc hai vô hướng đẳng hướng & Hình V.1 \\ \cline{2-5}
+& Toán tử LoG & \texttt{log\_edge} & Lọc Gaussian kết hợp Laplace (Mexican Hat) & Hình V.1 \\ \cline{2-5}
+& Thuật toán Canny & \texttt{canny\_edge} & Quy trình 5 bước tối ưu (Gaussian, Sobel, NMS, Dual-Threshold, Tracking) & Hình V.2 \\ \hline
+
+\end{longtable}
+\endgroup
+
+\clearpage

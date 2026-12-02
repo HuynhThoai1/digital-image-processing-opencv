@@ -1,0 +1,72 @@
+% !TEX root = ../main.tex
+\chapter{TỔNG HỢP ĐÁNH GIÁ \& PHÂN TÍCH HIỆU NĂNG}
+
+\section{Bảng tổng hợp Benchmark toàn diện}
+
+Bảng \ref{tab:benchmark_all} tổng hợp toàn bộ kết quả đo lường độ chính xác toán học (MSE, PSNR, SSIM) và thời gian thực thi trung bình giữa các thuật toán tự cài đặt thủ công và thư viện chuẩn OpenCV trên ảnh mẫu kích thước $150 \times 150$:
+
+\begin{table}[H]
+\centering
+\caption{Bảng tổng hợp so sánh chất lượng và thời gian thực thi giữa thuật toán tự cài đặt và OpenCV}
+\label{tab:benchmark_all}
+\fontsize{8.5pt}{12pt}\selectfont
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{|L{1.3cm}|Y|C{1.2cm}|C{1.2cm}|C{1.1cm}|C{1.0cm}|C{1.2cm}|C{1.0cm}|L{2.4cm}|}
+\hline
+\textbf{Nhóm} & \textbf{Thuật toán} & \textbf{$T_{\text{custom}}$ (ms)} & \textbf{$T_{\text{OpenCV}}$ (ms)} & \textbf{Tỷ lệ} & \textbf{MSE} & \textbf{PSNR (dB)} & \textbf{SSIM} & \textbf{Đối chiếu} \\ \hline
+Màu sắc & BGR $\to$ Mức xám & 11.781 & 0.023 & $504.2\times$ & 0.0000 & $\infty$ & 1.0000 & vs cv2.cvtColor \\ \hline
+Màu sắc & Tuyến tính ($a=1.25, b=25$) & 6.186 & 0.079 & $78.3\times$ & 0.3400 & 52.82 & 1.0000 & vs cv2.addWeighted \\ \hline
+Màu sắc & Co giãn tương phản & 8.617 & 0.026 & $332.3\times$ & 0.0000 & $\infty$ & 1.0000 & vs cv2.normalize \\ \hline
+Màu sắc & Logarithm & 10.187 & 1.351 & $7.5\times$ & 0.0000 & $\infty$ & 1.0000 & vs cv2.LUT \\ \hline
+Màu sắc & Gamma ($\gamma=0.5$) & 7.192 & 1.319 & $5.5\times$ & 0.0000 & $\infty$ & 1.0000 & vs cv2.LUT \\ \hline
+Màu sắc & Cân bằng lược đồ xám & 6.098 & 0.029 & $211.5\times$ & 0.0000 & $\infty$ & 1.0000 & vs cv2.equalizeHist \\ \hline
+Hình học & Láng giềng gần nhất & 64.153 & 2.969 & $21.6\times$ & 0.0000 & $\infty$ & 1.0000 & vs cv2.warpAffine \\ \hline
+Hình học & Song tuyến tính & 74.586 & 0.090 & $825.4\times$ & 27.6855 & 33.71 & 0.9937 & vs cv2.warpAffine \\ \hline
+Làm trơn & Bộ lọc trung bình ($3 \times 3$) & 91.546 & 0.059 & $1551.6\times$ & 0.0000 & $\infty$ & 1.0000 & vs cv2.blur \\ \hline
+Làm trơn & Bộ lọc Gaussian ($3 \times 3$) & 106.025 & 0.075 & $1420.0\times$ & 0.0278 & 63.69 & 1.0000 & vs cv2.GaussianBlur \\ \hline
+Làm trơn & Bộ lọc trung vị ($3 \times 3$) & 91.559 & 0.028 & $3262.2\times$ & 0.8571 & 48.80 & 0.9998 & vs cv2.medianBlur \\ \hline
+Làm trơn & Trung bình có ràng buộc & 96.495 & -- & -- & 8.9694 & 38.60 & 0.9978 & vs ảnh sạch \\ \hline
+Làm trơn & Trọng số gradient & 150.666 & -- & -- & 220.47 & 24.70 & 0.9489 & vs ảnh sạch \\ \hline
+Làm trơn & Mặt nạ quay (8 mặt nạ) & 603.908 & -- & -- & 166.21 & 25.92 & 0.9607 & vs ảnh sạch \\ \hline
+Làm trơn & Bộ lọc MMSE ($3 \times 3$) & 122.256 & -- & -- & 102.19 & 28.04 & 0.9753 & vs ảnh sạch \\ \hline
+Biên cạnh & Prewitt ($k=1$) & 189.762 & 0.375 & $505.5\times$ & 0.0000 & $\infty$ & 1.0000 & vs cv2.filter2D \\ \hline
+Biên cạnh & Sobel ($k=2$) & 183.666 & 0.368 & $499.0\times$ & 0.0000 & $\infty$ & 1.0000 & vs cv2.Sobel \\ \hline
+Biên cạnh & Frei-Chen ($k=\sqrt{2}$) & 186.279 & 0.365 & $510.1\times$ & 0.0000 & $\infty$ & 1.0000 & vs cv2.filter2D \\ \hline
+Biên cạnh & Roberts ($2 \times 2$) & 103.070 & 0.350 & $294.5\times$ & 0.0000 & $\infty$ & 1.0000 & vs cv2.filter2D \\ \hline
+Biên cạnh & Laplace ($3 \times 3$) & 96.185 & 0.142 & $677.4\times$ & 0.0000 & $\infty$ & 1.0000 & vs cv2.Laplacian \\ \hline
+Biên cạnh & LoG dạng nón Mexico & 205.090 & 0.294 & $697.0\times$ & 0.0000 & $\infty$ & 1.0000 & vs cv2.filter2D \\ \hline
+Biên cạnh & Canny (5 bước) & 431.288 & 0.350 & $1231.9\times$ & 127.16 & 27.09 & 0.9892 & vs cv2.Canny \\ \hline
+\end{tabularx}
+\end{table}
+
+\section{Phân tích chuyên sâu nguyên nhân chênh lệch hiệu năng}
+Từ Bảng \ref{tab:benchmark_all}, một quan sát thực nghiệm rất rõ ràng là: \textbf{Mặc dù kết quả đầu ra đạt độ trùng khớp toán học tuyệt đối ($\text{MSE} \approx 0, \text{SSIM} \approx 1.0000$), nhưng các hàm có sẵn trong OpenCV chạy nhanh hơn mã nguồn tự cài đặt từ hàng chục lần đến hàng nghìn lần} (từ $5.5\times$ ở hàm Log/Gamma tra bảng lên tới trên $1500\times$ ở bộ lọc trung bình và trên $3000\times$ ở bộ lọc trung vị).
+
+Sự chênh lệch hiệu năng này bắt nguồn từ các yếu tố kiến trúc phần mềm và phần cứng sau:
+
+\subsection{Bản chất biên dịch C/C++ so với Python Bytecode}
+Thuật toán tự cài đặt trong đồ án được viết bằng Python nguyên bản, duyệt qua từng điểm ảnh bằng các vòng lặp lồng nhau. Máy ảo CPython phải phân tích cú pháp, kiểm tra kiểu dữ liệu động, và đóng/mở gói đối tượng tại từng điểm ảnh. Ngược lại, OpenCV được viết bằng C/C++ thuần và biên dịch trực tiếp sang mã máy nhị phân tối ưu hóa, loại bỏ hoàn toàn chi phí thực thi của máy ảo.
+
+\subsection{Tận dụng tập lệnh vector SIMD của vi xử lý}
+Các hàm của OpenCV (\texttt{cv2.blur}, \texttt{cv2.filter2D}, \texttt{cv2.Sobel}, \texttt{cv2.warpAffine}) được tích hợp sẵn các tập lệnh vector hóa SIMD (như Intel SSE4.2, AVX2, AVX-512 hoặc ARM NEON):
+\begin{itemize}
+    \item Thay vì tính toán từng điểm ảnh tuần tự, một thanh ghi AVX2 256-bit có thể nạp và thực hiện phép nhân-cộng chập trên \textbf{32 điểm ảnh 8-bit hoặc 8 số thực 32-bit trong cùng một chu kỳ xung nhịp CPU}.
+    \item Điều này giải thích vì sao phép tích chập của bộ lọc trung bình OpenCV chỉ mất $0.059$ ms (nhanh hơn $1551.6\times$ so với $91.546$ ms của mã Python).
+\end{itemize}
+
+\subsection{Khả năng đa luồng song song}
+OpenCV được xây dựng với các thư viện lập trình song song đa luồng cấp cao như Intel TBB hoặc OpenMP. Khi xử lý một bức ảnh, OpenCV tự động chia bức ảnh thành nhiều dải băng ngang và phân bổ cho tất cả các lõi CPU vật lý xử lý song song cùng lúc, trong khi mã Python đơn luồng chỉ tận dụng được một lõi duy nhất do cơ chế khóa thông dịch viên toàn cục GIL.
+
+\subsection{Tính phân tách của các bộ lọc không gian}
+Đối với các bộ lọc đối xứng như bộ lọc trung bình hoặc bộ lọc Gaussian, OpenCV áp dụng tính chất phân tách tích chập 2 chiều thành 2 lượt tích chập 1 chiều (theo chiều ngang rồi theo chiều dọc):
+\begin{equation}
+\mathbf{K}_{3 \times 3} = \mathbf{v}_{3 \times 1} * \mathbf{h}_{1 \times 3}
+\end{equation}
+Phép biến đổi này làm giảm độ phức tạp thuật toán từ $\mathcal{O}(M \times N \times k^2)$ xuống chỉ còn $\mathcal{O}(M \times N \times 2k)$ (với mặt nạ $k \times k$, khi $k$ càng lớn thì tốc độ tăng theo cấp số nhân).
+
+\subsection{Tối ưu hóa bộ nhớ đệm và số học số nguyên cố định}
+Hàm \texttt{cv2.warpAffine} và \texttt{cv2.medianBlur} của OpenCV tận dụng tối đa tính cục bộ của bộ nhớ đệm cache:
+\begin{itemize}
+    \item Ở nội suy song tuyến tính, OpenCV chuyển toàn bộ tọa độ số thực sang dạng số nguyên cố định 16-bit với bước nhảy $1/32$ hoặc $1/64$ điểm ảnh, thay thế hoàn toàn các phép toán số thực bằng các phép dịch bit siêu nhanh.
+    \item Ở bộ lọc trung vị, OpenCV áp dụng thuật toán lược đồ xám trượt có độ phức tạp $\mathcal{O}(k)$ thay vì sắp xếp lại toàn bộ $k^2$ phần tử ở từng điểm ảnh như thuật toán nguyên bản $\mathcal{O}(k^2 \log k)$.
+\end{itemize}

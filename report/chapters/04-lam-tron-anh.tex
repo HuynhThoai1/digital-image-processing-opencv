@@ -1,0 +1,298 @@
+% !TEX root = ../main.tex
+\chapter{CÁC THUẬT TOÁN LÀM TRƠN ẢNH}
+
+Làm trơn ảnh là kỹ thuật lọc không gian nhằm loại bỏ hoặc giảm thiểu các thành phần nhiễu tần số cao, làm mờ các chi tiết nhiễu ngẫu nhiên và làm mịn các vùng chuyển tiếp mức xám \cite{gonzalez2018digital}. Trong đồ án này, toàn bộ 7 thuật toán làm trơn ảnh theo yêu cầu lý thuyết môn học được cài đặt thủ công ở mức điểm ảnh và tích chập ma trận.
+
+\section{Kỹ thuật đệm biên ảnh đối xứng gương}
+Khi trượt mặt nạ lân cận $k \times k$ (bán kính $r = \lfloor k/2 \rfloor$), các điểm ảnh sát mép biên sẽ thiếu dữ liệu lân cận. Hàm \texttt{pad\_image\_reflect(image, pad\_h, pad\_w)} thực hiện mở rộng biên đối xứng gương:
+\begin{equation}
+\text{src\_y} = \begin{cases}
+-y & \text{nếu } y < 0 \\
+2M - 2 - y & \text{nếu } y \ge M \\
+y & \text{ngược lại}
+\end{cases}
+\end{equation}
+Tọa độ được phản xạ đối xứng qua đường biên ảnh, đảm bảo tính liên tục của cấu trúc mức xám tại các vùng sát viền cho toàn bộ 7 thuật toán lọc không gian.
+
+\section{Các thuật toán làm trơn ảnh}
+
+\subsection{Toán tử trung bình}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$ mảng 2 chiều kiểu \texttt{uint8}; kích thước cửa sổ lọc hình vuông $k$ (số nguyên lẻ, mặc định $k=3$).
+    \item \textbf{Đầu ra:} Ảnh mức xám đã làm mịn $g$ mảng 2 chiều kiểu \texttt{uint8}.
+    \item \textbf{Hàm thực thi:} \texttt{box\_filter(image, ksize=3)} trong module \texttt{modules.smoothing}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Làm mịn ảnh bằng phép tích chập không gian với mặt nạ đều kích thước $k \times k$:
+\begin{equation}
+g(x,y) = \sum_{i=-r}^{r} \sum_{j=-r}^{r} f(x-i, y-j) \cdot h(i,j), \quad h = \frac{1}{k^2} \mathbf{1}_{k \times k}
+\label{eq:box_filter}
+\end{equation}
+Mỗi điểm ảnh kết quả là trung bình cộng số học của $k^2$ điểm lân cận. Quy trình gồm các bước:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Xác định bán kính mặt nạ $r = \lfloor k/2 \rfloor$ và trọng số đều $w = 1.0 / k^2$.
+    \item \textbf{Bước 2:} Đệm biên ảnh đối xứng gương với độ dày $r$: $f_{\text{pad}} = \text{pad\_image\_reflect}(f, r, r)$.
+    \item \textbf{Bước 3:} Khởi tạo ảnh kết quả $g$ kích thước $M \times N$ bằng 0.
+    \item \textbf{Bước 4:} Lặp qua từng tọa độ hàng $y \in [0, M-1]$ và cột $x \in [0, N-1]$:
+    \begin{itemize}
+        \item Khởi tạo biến tích lũy $S = 0.0$.
+        \item Quét qua cửa sổ lân cận $i, j \in [-r, r]$: cộng dồn $S \leftarrow S + f_{\text{pad}}[y + r + i, x + r + j] \cdot w$.
+        \item Làm tròn số nguyên, cắt ngưỡng $[0, 255]$ và gán $g[y, x] = \text{uint8}(S)$.
+    \end{itemize}
+    \item \textbf{Bước 5:} Trả về mảng ảnh kết quả $g$.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:smoothing_sp} (nhiễu muối tiêu), Hình \ref{fig:smoothing_gn} (nhiễu Gaussian) và Hình \ref{fig:smoothing_custom_vs_cv} (đối sánh OpenCV):
+\begin{itemize}
+    \item Trên ảnh nhiễu Gaussian: Box Filter làm giảm biên độ nhiễu hạt nhưng làm mờ các đường biên sắc nét.
+    \item Trên ảnh nhiễu muối tiêu: Box Filter chỉ làm nhòe các hạt nhiễu thành các đốm xám loang lổ.
+    \item Đối sánh với \texttt{cv2.blur}: $T_{\text{custom}} = 91.546$ ms so với $T_{\text{OpenCV}} = 0.059$ ms, $\text{MSE} = 0.0000$, $\text{PSNR} = \infty$, $\text{SSIM} = 1.0000$ (trùng khớp tuyệt đối).
+\end{itemize}
+
+\subsection{Toán tử Gaussian}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$; kích thước mặt nạ $k$ (mặc định 3); độ lệch chuẩn $\sigma$ (mặc định $1.0$).
+    \item \textbf{Đầu ra:} Ảnh mức xám được làm mịn tự nhiên đẳng hướng.
+    \item \textbf{Hàm thực thi:} \texttt{gaussian\_filter(image, ksize=3, sigma=1.0)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Gán trọng số giảm dần theo khoảng cách tới tâm theo phân bố chuẩn 2 chiều:
+\begin{equation}
+h(i,j) = \frac{1}{2\pi \sigma^2} e^{-\frac{i^2 + j^2}{2\sigma^2}}
+\label{eq:gaussian_kernel}
+\end{equation}
+Mặt nạ Gaussian có tính chất đối xứng tròn và đẳng hướng. Quy trình gồm các bước:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Khởi tạo hạt nhân Gaussian 2D (hàm \texttt{generate\_gaussian\_kernel}): duyệt $i, j \in [-r, r]$, tính giá trị $h[i+r, j+r] = \frac{1}{2\pi\sigma^2} \exp\big(-(i^2+j^2)/(2\sigma^2)\big)$, sau đó chuẩn hóa $h \leftarrow h / \sum h$.
+    \item \textbf{Bước 2:} Đệm biên ảnh đối xứng gương: $f_{\text{pad}} = \text{pad\_image\_reflect}(f, r, r)$.
+    \item \textbf{Bước 3:} Khởi tạo ảnh kết quả $g$ kích thước $M \times N$.
+    \item \textbf{Bước 4:} Duyệt từng điểm ảnh $(y, x)$, nhân chập các điểm trong lân cận với ma trận trọng số $h$, làm tròn và gán vào $g[y, x]$.
+    \item \textbf{Bước 5:} Trả về mảng ảnh kết quả $g$.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:smoothing_gn} và Hình \ref{fig:smoothing_custom_vs_cv}: bộ lọc Gaussian làm phẳng nhiễu mượt mà và tự nhiên hơn Box Filter, không tạo ra viền giả. Đối sánh với hàm chuẩn \texttt{cv2.GaussianBlur}:
+\begin{itemize}
+    \item Thời gian thực thi: $T_{\text{custom}} = 106.025$ ms so với $T_{\text{OpenCV}} = 0.075$ ms.
+    \item Độ chính xác: $\text{MSE} = 0.0278$, $\text{PSNR} = 63.69$ dB, $\text{SSIM} = 1.0000$ (sai số cực tiểu do làm tròn dấu phẩy động tại 4 góc mặt nạ).
+\end{itemize}
+
+\subsection{Toán tử trung vị}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$ bị nhiễm nhiễu xung (muối tiêu); kích thước cửa sổ $k$ (mặc định 3).
+    \item \textbf{Đầu ra:} Ảnh mức xám đã triệt tiêu hoàn toàn nhiễu xung mà vẫn bảo toàn biên cạnh.
+    \item \textbf{Hàm thực thi:} \texttt{median\_filter(image, ksize=3)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Bộ lọc phi tuyến sắp xếp mức xám trong lân cận $O$ kích thước $n = k^2 = 2\nu + 1$ và chọn phần tử chính giữa:
+\begin{equation}
+I_1 \le I_2 \le \dots \le I_n \implies g(x,y) = \text{med}\big\{f(x+i, y+j)\big\} = I_{\nu + 1}
+\end{equation}
+Quy trình thực hiện gồm các bước:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Xác định bán kính $r = \lfloor k/2 \rfloor$ và chỉ số trung vị $\text{idx} = k^2 // 2$.
+    \item \textbf{Bước 2:} Đệm biên đối xứng gương: $f_{\text{pad}} = \text{pad\_image\_reflect}(f, r, r)$.
+    \item \textbf{Bước 3:} Lặp qua từng tọa độ $(y, x)$ trên ảnh:
+    \begin{itemize}
+        \item Khởi tạo danh sách lân cận $L = []$.
+        \item Quét $i, j \in [-r, r]$: thêm phần tử $f_{\text{pad}}[y + r + i, x + r + j]$ vào $L$.
+        \item Sắp xếp danh sách $L$ theo thứ tự tăng dần.
+        \item Lấy phần tử tại vị trí chính giữa $L[\text{idx}]$ và gán vào $g[y, x]$.
+    \end{itemize}
+    \item \textbf{Bước 4:} Trả về ma trận ảnh kết quả $g$.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:smoothing_sp} (ô Median Filter): xóa sạch $100\%$ các đốm nhiễu muối tiêu trắng/đen mà các đường nét vành mũ và khuôn mặt vẫn sắc sảo. Đối sánh với \texttt{cv2.medianBlur}:
+\begin{itemize}
+    \item Thời gian thực thi: $T_{\text{custom}} = 91.559$ ms so với $T_{\text{OpenCV}} = 0.028$ ms.
+    \item Độ chính xác: $\text{MSE} = 0.8571$, $\text{PSNR} = 48.80$ dB, $\text{SSIM} = 0.9998$.
+\end{itemize}
+
+\subsection{Toán tử trung bình có ràng buộc}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$; dải mức xám bình thường $[f_{\min}, f_{\max}]$ (mặc định $[15, 240]$); kích thước cửa sổ $k=3$.
+    \item \textbf{Đầu ra:} Ảnh khử nhiễu có điều kiện, bảo toàn vùng không nhiễu.
+    \item \textbf{Hàm thực thi:} \texttt{constrained\_averaging\_filter(image, ksize=3, min\_gray=15.0, max\_gray=240.0)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Chỉ thực hiện trung bình hóa khi điểm ảnh tâm $f(x,y)$ là điểm nhiễu ngoại lai (vượt ngoài $[f_{\min}, f_{\max}]$ hoặc ngoài khoảng cực trị lân cận):
+\begin{equation}
+h(i,j) = \begin{cases} 
+1 & \text{nếu } f(x+i, y+j) \notin [f_{\min}, f_{\max}] \\ 
+0 & \text{ngược lại} 
+\end{cases}
+\label{eq:constrained_filter}
+\end{equation}
+Quy trình thực hiện gồm các bước:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Đệm biên đối xứng gương cho ảnh đầu vào với bán kính $r = \lfloor k/2 \rfloor$.
+    \item \textbf{Bước 2:} Duyệt qua từng tọa độ $(y, x)$:
+    \begin{itemize}
+        \item Lấy mức xám tâm $c = f_{\text{pad}}[y+r, x+r]$.
+        \item Thu thập tập các lân cận xung quanh (loại trừ điểm tâm) và trích xuất các lân cận hợp lệ nằm trong dải $[f_{\min}, f_{\max}]$.
+        \item Nếu $c < f_{\min}$ hoặc $c > f_{\max}$ hoặc $c$ nằm ngoài dải $[\min_{\text{lân cận}}, \max_{\text{lân cận}}]$: gán $g[y, x] = \text{round}(\text{mean}(\text{lân cận hợp lệ}))$.
+        \item Ngược lại: giữ nguyên giá trị gốc $g[y, x] = \text{round}(c)$ nhằm bảo toàn độ nét tối đa.
+    \end{itemize}
+    \item \textbf{Bước 3:} Trả về mảng ảnh kết quả $g$.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:smoothing_sp} (ô Constrained Averaging): loại bỏ triệt để các điểm nhiễu muối tiêu mà các vùng da mịn và nền không bị làm mờ, đạt $\text{PSNR} = 38.60$ dB và $\text{SSIM} = 0.9978$ khi so với ảnh gốc sạch, vượt trội so với Box Filter.
+
+\subsection{Toán tử trung bình có trọng số Gradient}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$; kích thước cửa sổ $k=3$; hằng số $\epsilon = 1.0$ tránh chia cho 0.
+    \item \textbf{Đầu ra:} Ảnh làm mịn thích nghi bảo toàn biên cạnh.
+    \item \textbf{Hàm thực thi:} \texttt{gradient\_weighted\_filter(image, ksize=3, epsilon=1.0)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Gán trọng số nghịch đảo với độ chênh lệch mức xám so với điểm tâm $(m,n)$ để ngăn hiện tượng lem mức xám qua biên:
+\begin{equation}
+\delta(i,j) = \frac{1}{|f(m,n) - f(i,j)| + \epsilon}, \quad h(i,j) = 0.5 \cdot \frac{\delta(i,j)}{\sum \delta}, \quad h(m,n) = 0.5
+\end{equation}
+Quy trình thực hiện gồm các bước:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Đệm biên đối xứng gương cho ảnh đầu vào.
+    \item \textbf{Bước 2:} Duyệt qua từng tọa độ $(y, x)$:
+    \begin{itemize}
+        \item Lấy mức xám tâm $f_{mn} = f_{\text{pad}}[y+r, x+r]$.
+        \item Quét các lân cận $(i, j) \neq (0, 0)$: tính $\delta_{ij} = 1.0 / (|f_{mn} - f_{ij}| + \epsilon)$ và tính tổng $\Sigma_\delta = \sum \delta_{ij}$.
+        \item Tính tổ hợp trọng số: $g_{mn} = 0.5 \cdot f_{mn} + \sum_{ij} \big(0.5 \cdot \frac{\delta_{ij}}{\Sigma_\delta}\big) \cdot f_{ij}$.
+        \item Cắt ngưỡng $[0, 255]$ và gán vào $g[y, x]$.
+    \end{itemize}
+    \item \textbf{Bước 3:} Trả về mảng ảnh kết quả $g$.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:smoothing_gn} (ô Gradient-weighted): tại các vùng có độ chênh lệch mức xám lớn như vành nón hay mắt, bộ lọc bảo toàn độ dốc tương phản rất tốt, không làm nhòe biên như Box Filter, đạt $\text{SSIM} = 0.9489$.
+
+\subsection{Toán tử trung bình dựa trên mặt nạ quay}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$ kích thước $M \times N$.
+    \item \textbf{Đầu ra:} Ảnh làm mịn bảo toàn góc cạnh và biên sắc nhọn.
+    \item \textbf{Hàm thực thi:} \texttt{rotated\_mask\_filter(image)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Khảo sát 8 mặt nạ con kích thước $3 \times 3$ xoay quanh điểm ảnh $(x,y)$. Với mỗi mặt nạ $R_k$ ($k=1 \dots 8$), tính mức xám trung bình $\bar{f}_k$ và phương sai cục bộ $\sigma_k^2$, sau đó chọn mặt nạ có phương sai nhỏ nhất (vùng đồng nhất nhất, không vắt qua biên):
+\begin{equation}
+g(x,y) = \bar{f}_{R_{\min}}, \quad \text{với } R_{\min} = \arg\min_k \sigma_k^2
+\end{equation}
+Quy trình thực hiện gồm các bước:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Đệm biên đối xứng gương với độ dày 2 pixel.
+    \item \textbf{Bước 2:} Thiết lập danh sách 8 vector dịch tâm: $\{(-1,-1), (-1,0), (-1,1), (0,-1), (0,1), \\(1,-1), (1,0), (1,1)\}$.
+    \item \textbf{Bước 3:} Duyệt qua từng tọa độ $(y, x)$:
+    \begin{itemize}
+        \item Khởi tạo $\sigma^2_{\min} = +\infty$ và giá trị tốt nhất $\bar{f}_{\text{best}} = f[y, x]$.
+        \item Lặp qua 8 hướng dịch: trích xuất 9 điểm ảnh trong mặt nạ $3 \times 3$ tại tâm dịch tương ứng, tính trung bình $\bar{f}_k$ và phương sai $\sigma_k^2$.
+        \item Nếu $\sigma_k^2 < \sigma^2_{\min}$: cập nhật $\sigma^2_{\min} \leftarrow \sigma_k^2$ và $\bar{f}_{\text{best}} \leftarrow \bar{f}_k$.
+        \item Gán $g[y, x] = \text{round}(\bar{f}_{\text{best}})$.
+    \end{itemize}
+    \item \textbf{Bước 4:} Trả về mảng ảnh kết quả $g$.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:smoothing_gn} (ô Rotated Mask Filter): bề mặt nền phẳng được làm mịn rất hiệu quả trong khi các góc nhọn và biên vành mũ giữ nguyên độ sắc nét cao, đạt $\text{SSIM} = 0.9607$.
+
+\subsection{Toán tử sai số bình phương trung bình tối tiểu}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$; kích thước cửa sổ $k=3$; phương sai nhiễu $\sigma_\eta^2$ (tự động ước lượng nếu \texttt{None}).
+    \item \textbf{Đầu ra:} Ảnh phục hồi tối ưu thích nghi theo tiêu chuẩn sai số bình phương trung bình tối tiểu.
+    \item \textbf{Hàm thực thi:} \texttt{mmse\_filter(image, ksize=3, noise\_variance=None)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Bộ lọc thích nghi cục bộ tối ưu hóa khả năng khôi phục tín hiệu dựa trên tỷ số giữa phương sai nhiễu $\sigma_\eta^2$ và phương sai cục bộ $\sigma_f^2(x,y)$:
+\begin{equation}
+g(x,y) = f(x,y) - \frac{\sigma_\eta^2}{\sigma_f^2(x,y)} \Big(f(x,y) - \bar{f}(x,y)\Big)
+\label{eq:mmse_filter}
+\end{equation}
+Quy trình thực hiện gồm các bước:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Đệm biên đối xứng gương với bán kính $r = \lfloor k/2 \rfloor$.
+    \item \textbf{Bước 2:} Quét toàn bộ ảnh, tính kỳ vọng cục bộ $\bar{f}(y, x)$ và phương sai cục bộ $\sigma_f^2(y, x)$ trong cửa sổ $k \times k$ tại mọi điểm ảnh.
+    \item \textbf{Bước 3:} Nếu $\sigma_\eta^2$ chưa có, ước lượng bằng trung bình cộng của toàn bộ $\sigma_f^2(y, x)$ trên ảnh.
+    \item \textbf{Bước 4:} Duyệt từng điểm ảnh $(y, x)$:
+    \begin{itemize}
+        \item Tính tỷ số $R = 1.0$ nếu $\sigma_f^2(y, x) \le \sigma_\eta^2$, ngược lại $R = \sigma_\eta^2 / \sigma_f^2(y, x)$.
+        \item Tính $g_{\text{val}} = f(y, x) - R \cdot \big(f(y, x) - \bar{f}(y, x)\big)$.
+        \item Cắt ngưỡng $[0, 255]$ và gán vào $g[y, x]$.
+    \end{itemize}
+    \item \textbf{Bước 5:} Trả về mảng ảnh kết quả $g$.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:smoothing_gn} (ô MMSE Filter): triệt tiêu nhiễu hạt Gaussian vượt trội tại các vùng đồng nhất ($\sigma_f^2 \approx \sigma_\eta^2 \implies$ lọc trung bình mạnh) và bảo toàn trọn vẹn đường nét biên ($\sigma_f^2 \gg \sigma_\eta^2 \implies$ giữ nguyên tín hiệu), đạt $\text{SSIM} = 0.9753$.
+
+\section{Hình ảnh minh chứng và đối sánh thực nghiệm}
+
+Hình \ref{fig:smoothing_sp} thể hiện kết quả đối sánh toàn bộ 7 thuật toán làm trơn trên ảnh bị nhiễu muối tiêu (mật độ 4\% muối và 4\% tiêu).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/figures/05_smoothing_7_algorithms_salt_pepper.png}
+    \caption{Kết quả thực nghiệm đầy đủ 7 thuật toán làm trơn ảnh trên ảnh nhiễu muối tiêu}
+    \label{fig:smoothing_sp}
+\end{figure}
+
+Hình \ref{fig:smoothing_gn} thể hiện kết quả đối sánh toàn bộ 7 thuật toán làm trơn trên ảnh bị nhiễu Gaussian ($\sigma = 20$).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/figures/06_smoothing_7_algorithms_gaussian_noise.png}
+    \caption{Kết quả thực nghiệm đầy đủ 7 thuật toán làm trơn ảnh trên ảnh nhiễu Gaussian}
+    \label{fig:smoothing_gn}
+\end{figure}
+
+Hình \ref{fig:smoothing_custom_vs_cv} đối sánh trực tiếp 3 bộ lọc kinh điển tự cài đặt với các hàm chuẩn trong thư viện OpenCV.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/figures/07_smoothing_custom_vs_opencv.png}
+    \caption{Đối sánh trực quan giữa Box Filter, Gaussian Filter, Median Filter tự cài đặt và OpenCV}
+    \label{fig:smoothing_custom_vs_cv}
+\end{figure}
+
+\section{Tổng hợp đánh giá định lượng nhóm làm trơn ảnh}
+Bảng \ref{tab:eval_smoothing} thống kê các chỉ số định lượng đo lường độ chính xác và thời gian thực thi:
+
+\begin{table}[H]
+\centering
+\caption{Đánh giá định lượng và hiệu năng nhóm thuật toán làm trơn ảnh (Kích thước ảnh $150 \times 150$)}
+\label{tab:eval_smoothing}
+\fontsize{9pt}{13.5pt}\selectfont
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\linewidth}{|Y|C{1.6cm}|C{1.6cm}|C{1.4cm}|C{1.4cm}|C{1.6cm}|C{1.2cm}|}
+\hline
+\textbf{Thuật toán} & \textbf{$T_{\text{custom}}$ (ms)} & \textbf{$T_{\text{OpenCV}}$ (ms)} & \textbf{Tỷ lệ} & \textbf{MSE} & \textbf{PSNR (dB)} & \textbf{SSIM} \\ \hline
+Bộ lọc trung bình ($3 \times 3$) & 91.546 & 0.059 & $1551.6\times$ & 0.0000 & $\infty$ & 1.0000 \\ \hline
+Bộ lọc Gaussian ($3 \times 3$) & 106.025 & 0.075 & $1420.0\times$ & 0.0278 & 63.69 & 1.0000 \\ \hline
+Bộ lọc trung vị ($3 \times 3$) & 91.559 & 0.028 & $3262.2\times$ & 0.8571 & 48.80 & 0.9998 \\ \hline
+Trung bình có ràng buộc & 96.495 & -- & -- & 8.9694 & 38.60 & 0.9978 \\ \hline
+Trọng số gradient & 150.666 & -- & -- & 220.47 & 24.70 & 0.9489 \\ \hline
+Mặt nạ quay (8 mặt nạ) & 603.908 & -- & -- & 166.21 & 25.92 & 0.9607 \\ \hline
+Bộ lọc MMSE ($3 \times 3$) & 122.256 & -- & -- & 102.19 & 28.04 & 0.9753 \\ \hline
+\end{tabularx}
+\end{table}

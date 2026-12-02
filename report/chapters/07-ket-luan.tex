@@ -1,0 +1,28 @@
+% !TEX root = ../main.tex
+\chapter{KẾT LUẬN}
+
+\section{Tổng kết các kết quả đạt được}
+Qua quá trình nghiên cứu và thực hiện \textbf{Bài tập thực hành \#01: Xử lý ảnh số cơ bản với thư viện OpenCV}, đồ án đã hoàn thành trọn vẹn \textbf{100\% các nội dung yêu cầu}:
+\begin{itemize}
+    \item \textbf{Cài đặt thủ công đầy đủ 4 nhóm thuật toán cốt lõi:}
+    \begin{itemize}
+        \item \textbf{Nhóm 1 - Biến đổi màu:} Chuyển đổi BGR sang ảnh mức xám theo trọng số ITU-R BT.601, biến đổi tuyến tính mức xám (độ tương phản và độ sáng), co giãn dải mức xám, biến đổi phi tuyến Logarithm, biến đổi lũy thừa Gamma, và thuật toán Cân bằng lược đồ xám chuẩn 5 bước.
+        \item \textbf{Nhóm 2 - Biến đổi hình học:} Xây dựng ma trận Affine $3 \times 3$, kiểm tra tính khả nghịch qua định thức Jacobian $J \neq 0$, phân tích hạn chế lỗ trống của phương pháp ánh xạ thuận và giải quyết triệt để bằng phương pháp ánh xạ ngược kết hợp 2 kỹ thuật nội suy láng giềng gần nhất và song tuyến tính.
+        \item \textbf{Nhóm 3 - Làm trơn ảnh:} Cài đặt đầy đủ \textbf{7 thuật toán lý thuyết}: bộ lọc trung bình, bộ lọc Gaussian, bộ lọc trung vị, bộ lọc trung bình có ràng buộc dải mức xám, bộ lọc trung bình có trọng số gradient, bộ lọc trung bình dựa trên 8 mặt nạ quay, và bộ lọc sai số bình phương trung bình tối tiểu.
+        \item \textbf{Nhóm 4 - Phát hiện biên cạnh:} Cài đặt đầy đủ các toán tử đạo hàm bậc nhất (Prewitt, Sobel, Frei-Chen, Roberts), đạo hàm bậc hai (Laplace, LoG dạng nón Mexico) và quy trình chuẩn 5 bước tối ưu của thuật toán Canny.
+    \end{itemize}
+    \item \textbf{Xác minh tính đúng đắn toán học:} Các kết quả thực nghiệm đạt độ tương đồng cấu trúc thị giác và độ chính xác toán học tiệm cận tuyệt đối so với các hàm của thư viện chuẩn OpenCV ($\text{SSIM} \in [0.9892, 1.0000]$, $\text{PSNR}$ đạt từ $33.71$ dB đến $\infty$).
+    \item \textbf{Phân tích hiệu năng chuyên sâu:} Đo lường định lượng và chỉ ra rõ ràng các nguyên nhân cốt lõi khiến OpenCV vượt trội về tốc độ (biên dịch C/C++, tập lệnh vector SIMD AVX2, đa luồng song song, tính phân tách tích chập và tối ưu bộ nhớ đệm cache).
+\end{itemize}
+
+\section{Bài học kinh nghiệm}
+\textbf{Hiểu sâu bản chất xử lý mức điểm ảnh:} Việc trực tiếp viết từng vòng lặp duyệt điểm ảnh và tích chập giúp sinh viên hiểu thấu đáo cơ chế hoạt động bên dưới của các hàm xử lý ảnh, từ việc đệm biên đối xứng tránh tràn chỉ số, phương pháp ánh xạ ngược tránh lỗ trống tọa độ, đến cơ chế lượng tử hóa hướng dốc và theo vết liên thông trong giải thuật Canny.
+
+\textbf{Sự khác biệt giữa cài đặt lý thuyết và thư viện tối ưu:} Thấy rõ sự chênh lệch hiệu năng giữa việc tự cài đặt tường minh theo sát định nghĩa toán học (nhằm nắm vững nguyên lý và cơ chế xử lý của từng thuật toán) với việc sử dụng các thư viện chuyên dụng như OpenCV (được tối ưu sâu bằng C/C++, tập lệnh vector SIMD và xử lý đa luồng để đáp ứng yêu cầu thời gian thực). Điều này giúp sinh viên vừa củng cố kiến thức nền tảng vững chắc, vừa định hình tư duy lựa chọn công cụ tối ưu phù hợp khi xây dựng các ứng dụng thực tế.
+
+
+\section{Hướng phát triển mở rộng}
+\textbf{Mở rộng sang các không gian màu nâng cao:} Cân bằng lược đồ xám trên kênh màu $V$ của không gian HSV hoặc kênh $Y$ của không gian YCrCb/Lab để xử lý ảnh màu tự nhiên mà không làm biến dạng sắc màu.
+
+\textbf{Ứng dụng vào bài toán thực tế:} Kết hợp các bộ lọc và toán tử biên cạnh đã xây dựng vào các bài toán tiền xử lý trong hệ thống nhận diện biển số xe, nhận diện khuôn mặt, và phân đoạn ảnh y tế.
+

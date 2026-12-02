@@ -1,0 +1,24 @@
+% !TEX root = ../main.tex
+\clearpage
+\chapter*{CAM KẾT HỌC THUẬT}
+\addcontentsline{toc}{chapter}{CAM KẾT HỌC THUẬT}
+
+Em xin cam đoan rằng bài báo cáo và toàn bộ mã nguồn của đồ án \textbf{``Bài tập thực hành \#01: Xử lý ảnh số cơ bản với thư viện OpenCV''} này là kết quả do chính bản thân em tự tìm hiểu, nghiên cứu các cơ sở lý thuyết toán học và trực tiếp cài đặt.
+
+Mọi thuật toán cốt lõi thuộc 4 nhóm yêu cầu:
+\begin{enumerate}
+    \item Biến đổi màu (Tuyến tính, Co giãn tương phản, Log, Gamma, Cân bằng lược đồ xám 5 bước);
+    \item Biến đổi hình học (Affine, Jacobian, Ánh xạ ngược, Nội suy Nearest Neighbor và Bilinear);
+    \item Làm trơn ảnh (Đầy đủ 7 thuật toán: Box, Gaussian, Median, Constrained Averaging, Gradient-weighted, Rotated Mask, MMSE);
+    \item Phát hiện biên cạnh (Prewitt, Sobel, Frei-Chen, Roberts, Laplace, LoG, Canny 5 bước);
+\end{enumerate}
+đều được tự cài đặt thủ công ở mức điểm ảnh (Pixel-level manipulation) và tích chập ma trận bằng ngôn ngữ Python kết hợp NumPy, không sử dụng các hàm cấp cao có sẵn trong thư viện OpenCV (các hàm OpenCV chỉ được gọi với mục đích chạy đối chứng kết quả và đo lường hiệu năng thực thi).
+
+Em xin cam kết không sao chép bài làm của bất kỳ sinh viên nào khác và xin chịu mọi hình thức kỷ luật theo quy định của Nhà trường nếu vi phạm quy chế học thuật.
+
+\vspace{1.5cm}
+\begin{flushright}
+    \textit{TP. Hồ Chí Minh, ngày 09 tháng 11 năm 2026} \\
+    \textbf{Sinh viên thực hiện} \\[1.5cm]
+    \textbf{Huỳnh Chí Thoại - 24120457}
+\end{flushright}

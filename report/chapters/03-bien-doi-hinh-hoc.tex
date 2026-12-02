@@ -1,0 +1,200 @@
+% !TEX root = ../main.tex
+\chapter{BIẾN ĐỔI HÌNH HỌC}
+
+Biến đổi hình học làm thay đổi vị trí không gian của các điểm ảnh từ hệ tọa độ gốc $(x,y)$ sang hệ tọa độ mới $(x',y')$. Việc ánh xạ không gian yêu cầu hai thành phần cốt lõi: mô hình biến đổi Affine trong hệ tọa độ thuần nhất và các phương pháp nội suy mức xám tại các tọa độ thực \cite{gonzalez2018digital}.
+
+\section{Các thuật toán biến đổi hình học và nội suy}
+
+\subsection{Biến đổi Affine và hệ tọa độ thuần nhất}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Các tham số biến đổi hình học: độ dời $(t_x, t_y)$ cho phép tịnh tiến; tỉ lệ co giãn $(s_x, s_y)$ và tọa độ tâm $(c_x, c_y)$ cho phép thu phóng; góc xoay $\theta$ (độ) quanh tâm cho phép xoay; hệ số trượt $(sh_x, shy)$ cho phép biến dạng trượt.
+    \item \textbf{Đầu ra:} Ma trận biến đổi Affine $\mathbf{A}$ kích thước $3 \times 3$ trong hệ tọa độ thuần nhất.
+    \item \textbf{Hàm thực thi:} \texttt{create\_translation\_matrix}, \texttt{create\_scaling\_matrix}, \texttt{create\_rotation\_matrix}, \texttt{create\_shear\_matrix} trong module \\\texttt{modules.geometric\_transform}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Trong hệ tọa độ thuần nhất, phép biến đổi Affine tổng quát ánh xạ vector tọa độ $[x, y, 1]^T$ sang $[x', y', 1]^T$ bằng phép nhân ma trận:
+\begin{equation}
+\begin{bmatrix} x' \\ y' \\ 1 \end{bmatrix} =
+\mathbf{A} \begin{bmatrix} x \\ y \\ 1 \end{bmatrix} =
+\begin{bmatrix} a_{11} & a_{12} & a_{13} \\ a_{21} & a_{22} & a_{23} \\ 0 & 0 & 1 \end{bmatrix}
+\begin{bmatrix} x \\ y \\ 1 \end{bmatrix}
+\label{eq:affine_matrix}
+\end{equation}
+Quy trình xây dựng các ma trận cơ sở:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1 (Phép tịnh tiến):} Gán đường chéo chính bằng 1, đặt phần tử hàng 1 cột 3 là $t_x$, hàng 2 cột 3 là $t_y$:
+    \begin{equation}
+    \mathbf{T}(t_x, t_y) = \begin{bmatrix} 1 & 0 & t_x \\ 0 & 1 & t_y \\ 0 & 0 & 1 \end{bmatrix}
+    \end{equation}
+    \item \textbf{Bước 2 (Phép thu phóng quanh tâm):} Với tỉ lệ $(s_x, s_y)$ và tâm $(c_x, c_y)$:
+    \begin{equation}
+    \mathbf{S}(s_x, s_y) = \begin{bmatrix} s_x & 0 & c_x(1 - s_x) \\ 0 & s_y & c_y(1 - s_y) \\ 0 & 0 & 1 \end{bmatrix}
+    \end{equation}
+    \item \textbf{Bước 3 (Phép xoay quanh tâm):} Chuyển góc $\theta$ sang radian, tính $\alpha = s \cos\theta, \beta = s \sin\theta$:
+    \begin{equation}
+    \mathbf{R}(\theta, s) = \begin{bmatrix} \alpha & \beta & (1-\alpha)c_x - \beta c_y \\ -\beta & \alpha & \beta c_x + (1-\alpha)c_y \\ 0 & 0 & 1 \end{bmatrix}
+    \end{equation}
+    \item \textbf{Bước 4 (Phép biến dạng trượt):} Gán $a_{12} = sh_x$ và $a_{21} = sh_y$:
+    \begin{equation}
+    \mathbf{Sh}(sh_x, sh_y) = \begin{bmatrix} 1 & sh_x & 0 \\ sh_y & 1 & 0 \\ 0 & 0 & 1 \end{bmatrix}
+    \end{equation}
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:geo_affine_ops}: các phép biến đổi độc lập gồm tịnh tiến ($t_x=22, t_y=18$), thu phóng ($s_x=1.35, s_y=0.85$), xoay góc âm ($-25^\circ$), biến dạng trượt và biến đổi kết hợp đều được định vị chính xác, không làm sai lệch tỉ lệ hình học hay suy hao độ sáng của ảnh.
+
+\subsection{Kiểm tra khả nghịch Jacobian và ma trận nghịch đảo}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ma trận Affine thuận $\mathbf{A}$ kích thước $3 \times 3$.
+    \item \textbf{Đầu ra:} Bộ đôi \texttt{(J, inv\_matrix\_3x3)} gồm định thức Jacobian $J$ và ma trận nghịch đảo $\mathbf{A}^{-1}$.
+    \item \textbf{Hàm thực thi:} \texttt{compute\_jacobian\_and\_inverse(matrix\_3x3)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Phép biến đổi tọa độ $T$ chỉ khả nghịch khi và chỉ khi định thức Jacobian $J \neq 0$:
+\begin{equation}
+J = \det \begin{bmatrix} \frac{\partial x'}{\partial x} & \frac{\partial x'}{\partial y} \\[4pt] \frac{\partial y'}{\partial x} & \frac{\partial y'}{\partial y} \end{bmatrix} = a_{11} a_{22} - a_{12} a_{21} \neq 0
+\label{eq:jacobian}
+\end{equation}
+Quy trình thực hiện:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Trích xuất các hệ số $a_{11}, a_{12}, a_{13}, a_{21}, a_{22}, a_{23}$ từ ma trận $\mathbf{A}$.
+    \item \textbf{Bước 2:} Tính định thức Jacobian $J = a_{11}a_{22} - a_{12}a_{21}$.
+    \item \textbf{Bước 3:} Kiểm tra điều kiện: nếu $|J| < 10^{-12}$, báo lỗi phép biến đổi suy biến không khả nghịch.
+    \item \textbf{Bước 4:} Tính các phần tử của ma trận nghịch đảo $\mathbf{A}^{-1}$:
+    \begin{align}
+    \mathbf{A}^{-1}_{11} &= a_{22} / J, \quad \mathbf{A}^{-1}_{12} = -a_{12} / J, \quad \mathbf{A}^{-1}_{13} = (a_{12}a_{23} - a_{22}a_{13}) / J \\
+    \mathbf{A}^{-1}_{21} &= -a_{21} / J, \quad \mathbf{A}^{-1}_{22} = a_{11} / J, \quad \mathbf{A}^{-1}_{23} = (a_{21}a_{13} - a_{11}a_{23}) / J
+    \end{align}
+    \item \textbf{Bước 5:} Trả về định thức $J$ và ma trận nghịch đảo $\mathbf{A}^{-1}$ kích thước $3 \times 3$.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Toàn bộ các phép biến đổi thực nghiệm (xoay $30^\circ$, tịnh tiến, thu phóng $1.25\times$) đều có định thức $J \neq 0$ (ví dụ phép xoay $30^\circ$ kết hợp phóng đại $1.25\times$ có $J = 1.25^2 = 1.5625 \neq 0$), đảm bảo ma trận nghịch đảo $\mathbf{A}^{-1}$ được tính toán chính xác tuyệt đối phục vụ giải pháp ánh xạ ngược.
+
+\subsection{Ánh xạ ngược Affine}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$; ma trận Affine thuận $\mathbf{A}$ kích thước $3 \times 3$; kích thước ảnh xuất $(M', N')$; phương pháp nội suy (\texttt{'nearest'} hoặc \texttt{'bilinear'}).
+    \item \textbf{Đầu ra:} Ảnh mức xám kết quả $g$ kích thước $M' \times N'$.
+    \item \textbf{Hàm thực thi:} \texttt{affine\_backward\_mapping(image, matrix\_3x3, output\_shape=None, interpolation='bilinear')}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Để khắc phục hiện tượng lỗ trống của phương pháp ánh xạ thuận (do bước nhảy tọa độ trên ảnh đích $> 1$), phương pháp ánh xạ ngược duyệt qua từng tọa độ nguyên $(x', y')$ trên ảnh đích và tìm ngược tọa độ thực $(x, y)$ trên ảnh gốc:
+\begin{equation}
+\begin{bmatrix} x \\ y \\ 1 \end{bmatrix} = \mathbf{A}^{-1} \begin{bmatrix} x' \\ y' \\ 1 \end{bmatrix}
+\end{equation}
+Quy trình thực hiện gồm các bước:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Kiểm tra Jacobian $J \neq 0$ và tính ma trận nghịch đảo $\mathbf{A}^{-1}$.
+    \item \textbf{Bước 2:} Khởi tạo ma trận ảnh kết quả $g$ kích thước $M' \times N'$ với giá trị 0.
+    \item \textbf{Bước 3:} Duyệt qua từng hàng $y' \in [0, M'-1]$ và từng cột $x' \in [0, N'-1]$ trên ảnh kết quả.
+    \item \textbf{Bước 4:} Tính tọa độ thực ngược trên ảnh gốc:
+    \begin{equation}
+    x = \mathbf{A}^{-1}_{11} x' + \mathbf{A}^{-1}_{12} y' + \mathbf{A}^{-1}_{13}, \quad
+    y = \mathbf{A}^{-1}_{21} x' + \mathbf{A}^{-1}_{22} y' + \mathbf{A}^{-1}_{23}
+    \end{equation}
+    \item \textbf{Bước 5:} Tính giá trị mức xám tại $(x, y)$ thông qua hàm nội suy (Nearest Neighbor hoặc Bilinear).
+    \item \textbf{Bước 6:} Làm tròn, cắt ngưỡng $[0, 255]$ và gán vào $g[y', x']$.
+    \item \textbf{Bước 7:} Trả về ma trận ảnh kết quả $g$.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:geo_fwd_vs_bwd}: phương pháp ánh xạ thuận làm xuất hiện các đốm đen lỗ trống dày đặc trên toàn ảnh, trong khi phương pháp ánh xạ ngược triệt tiêu hoàn toàn $100\%$ lỗ trống, đảm bảo mọi điểm ảnh trên ảnh kết quả đều nhận được giá trị mức xám chính xác.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/figures/03_geometric_forward_vs_backward.png}
+    \caption{So sánh ánh xạ thuận (xuất hiện lỗ trống) và ánh xạ ngược (láng giềng gần nhất, song tuyến tính) so với OpenCV}
+    \label{fig:geo_fwd_vs_bwd}
+\end{figure}
+
+\subsection{Nội suy láng giềng gần nhất}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$; tọa độ số thực $(x, y)$ trên không gian ảnh gốc.
+    \item \textbf{Đầu ra:} Mức xám dạng số thực tại vị trí $(x, y)$.
+    \item \textbf{Hàm thực thi:} \texttt{interpolate\_nearest(image, x, y)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Lấy giá trị mức xám của điểm ảnh lưới nguyên gần nhất trên ảnh gốc:
+\begin{equation}
+f'(x',y') = f\big(\text{round}(x), \, \text{round}(y)\big)
+\label{eq:nearest_interp}
+\end{equation}
+Quy trình thực hiện:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Làm tròn tọa độ thực về số nguyên: $r_x = \text{round}(x)$ và $r_y = \text{round}(y)$.
+    \item \textbf{Bước 2:} Kiểm tra phạm vi biên: nếu $0 \le r_y < M$ và $0 \le r_x < N$ thì trả về giá trị mức xám $f[r_y, r_x]$.
+    \item \textbf{Bước 3:} Nếu tọa độ nằm ngoài phạm vi ảnh gốc, trả về mức xám nền bằng 0.0 (đen).
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:geo_fwd_vs_bwd} (ô Backward - Nearest): triệt tiêu lỗ trống, nhưng để lại vết răng cưa tại các đường chéo vành mũ. Đối sánh định lượng với \\\texttt{cv2.warpAffine(flags=cv2.INTER\_NEAREST)}:
+\begin{itemize}
+    \item Thời gian thực thi: $T_{\text{custom}} = 64.153$ ms so với $T_{\text{OpenCV}} = 2.969$ ms.
+    \item Độ chính xác: $\text{MSE} = 0.0000$, $\text{PSNR} = \infty$, $\text{SSIM} = 1.0000$ (trùng khớp tuyệt đối từng điểm ảnh).
+\end{itemize}
+
+\subsection{Nội suy song tuyến tính}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$; tọa độ số thực $(x, y)$ trên không gian ảnh gốc.
+    \item \textbf{Đầu ra:} Mức xám dạng số thực được nội suy từ 4 điểm lân cận.
+    \item \textbf{Hàm thực thi:} \texttt{interpolate\_bilinear(image, x, y)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Đặt $l = \lfloor x \rfloor$, $k = \lfloor y \rfloor$, $a = x - l$, $b = y - k$ với $a, b \in [0, 1)$. Nội suy song tuyến tính áp dụng công thức phân tách chênh lệch tối ưu:
+\begin{equation}
+f'(x',y') = f(l,k) + a\big[f(l+1,k) - f(l,k)\big] + b\big[f(l,k+1) - f(l,k)\big] + ab \cdot \Delta
+\label{eq:bilinear_interp}
+\end{equation}
+với $\Delta = f(l+1,k+1) + f(l,k) - f(l+1,k) - f(l,k+1)$. Quy trình gồm các bước:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Kiểm tra phạm vi: nếu $x < 0$ hoặc $x > N-1$ hoặc $y < 0$ hoặc $y > M-1$, trả về 0.0.
+    \item \textbf{Bước 2:} Xác định phần nguyên $l = \lfloor x \rfloor, k = \lfloor y \rfloor$ và phần lẻ $a = x - l, b = y - k$.
+    \item \textbf{Bước 3:} Giới hạn biên an toàn: $l_1 = \min(l + 1, N - 1)$, $k_1 = \min(k + 1, M - 1)$.
+    \item \textbf{Bước 4:} Lấy mức xám tại 4 điểm lân cận: $f_{lk} = f[k, l]$, $f_{l_1k} = f[k, l_1]$, $f_{lk_1} = f[k_1, l]$, $f_{l_1k_1} = f[k_1, l_1]$.
+    \item \textbf{Bước 5:} Tính độ lệch $\Delta = f_{l_1k_1} + f_{lk} - f_{l_1k} - f_{lk_1}$.
+    \item \textbf{Bước 6:} Tính $v = f_{lk} + a(f_{l_1k} - f_{lk}) + b(f_{lk_1} - f_{lk}) + a \cdot b \cdot \Delta$ và trả về giá trị số thực $v$.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:geo_fwd_vs_bwd} (ô Backward - Bilinear) và Hình \ref{fig:geo_affine_ops}: loại bỏ hoàn toàn răng cưa, bề mặt ảnh và các đường cong vành mũ mượt mà tự nhiên. Đối sánh với \texttt{cv2.warpAffine(flags=cv2.INTER\_LINEAR)}:
+\begin{itemize}
+    \item Thời gian thực thi: $T_{\text{custom}} = 74.586$ ms so với $T_{\text{OpenCV}} = 0.090$ ms.
+    \item Độ chính xác: $\text{MSE} = 27.6855$, $\text{PSNR} = 33.71$ dB, $\text{SSIM} = 0.9937$ (độ tương đồng cấu trúc rất cao, chênh lệch nhỏ ở sát viền biên do quy ước dịch nửa điểm ảnh trong OpenCV).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/figures/04_geometric_affine_operations.png}
+    \caption{Các phép biến đổi hình học Affine cơ bản sử dụng ánh xạ ngược kết hợp nội suy song tuyến tính}
+    \label{fig:geo_affine_ops}
+\end{figure}
+
+\section{Tổng hợp đánh giá định lượng nhóm biến đổi hình học}
+Bảng \ref{tab:eval_geometric} thể hiện kết quả so sánh định lượng giữa ánh xạ ngược tự cài đặt và hàm \texttt{cv2.warpAffine} của OpenCV:
+
+\begin{table}[H]
+\centering
+\caption{Đánh giá định lượng và hiệu năng nhóm biến đổi hình học (Kích thước ảnh $150 \times 150$)}
+\label{tab:eval_geometric}
+\begin{tabularx}{\linewidth}{|Y|C{1.7cm}|C{1.8cm}|C{1.3cm}|C{1.4cm}|C{1.6cm}|C{1.3cm}|}
+\hline
+\textbf{Phương pháp nội suy} & \textbf{$T_{\text{custom}}$ (ms)} & \textbf{$T_{\text{OpenCV}}$ (ms)} & \textbf{Tỷ lệ} & \textbf{MSE} & \textbf{PSNR (dB)} & \textbf{SSIM} \\ \hline
+Láng giềng gần nhất & 64.153 & 2.969 & $21.6\times$ & 0.0000 & $\infty$ & 1.0000 \\ \hline
+Song tuyến tính & 74.586 & 0.090 & $825.4\times$ & 27.6855 & 33.71 & 0.9937 \\ \hline
+\end{tabularx}
+\end{table}

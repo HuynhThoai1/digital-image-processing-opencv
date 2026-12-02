@@ -1,0 +1,206 @@
+% !TEX root = ../main.tex
+\chapter{CÁC THUẬT TOÁN PHÁT HIỆN BIÊN CẠNH}
+
+Biên cạnh là ranh giới giữa hai miền ảnh có sự biến đổi đột ngột về mức xám hoặc màu sắc \cite{gonzalez2018digital}. Về mặt giải tích, biên cạnh tương ứng với các điểm cực trị địa phương của đạo hàm bậc nhất hoặc các điểm đổi dấu (cắt mức 0) của đạo hàm bậc hai.
+
+\section{Các toán tử phát hiện biên cạnh}
+
+\subsection{Toán tử Gradient}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$ mảng 2 chiều \texttt{uint8}; hệ số trọng số trung tâm $k$ ($k=1$ cho Prewitt, $k=2$ cho Sobel, $k=\sqrt{2}$ cho Frei-Chen).
+    \item \textbf{Đầu ra:} Bộ 5 giá trị \texttt{(mag\_uint8, mag\_float, angle\_rad, fx, fy)} gồm biên độ chuẩn hóa uint8, biên độ float64, hướng gradient $\phi(x,y)$ theo radian, và hai thành phần đạo hàm riêng $f_x, f_y$.
+    \item \textbf{Hàm thực thi:} \texttt{prewitt\_edge}, \texttt{sobel\_edge}, \texttt{freichen\_edge} trong module \texttt{modules.edge\_detection}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Họ mặt nạ tích chập Gradient $3 \times 3$ dạng tổng quát:
+\begin{equation}
+\mathbf{W}_x = \begin{bmatrix} -1 & 0 & 1 \\ -k & 0 & k \\ -1 & 0 & 1 \end{bmatrix}, \quad
+\mathbf{W}_y = \begin{bmatrix} -1 & -k & -1 \\ 0 & 0 & 0 \\ 1 & k & 1 \end{bmatrix}
+\label{eq:general_gradient_mask}
+\end{equation}
+Quy trình thực hiện gồm các bước:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Thiết lập ma trận mặt nạ $\mathbf{W}_x$ và $\mathbf{W}_y$ với hệ số tương ứng ($k=1$ cho Prewitt, $k=2$ cho Sobel, $k=\sqrt{2}$ cho Frei-Chen).
+    \item \textbf{Bước 2:} Đệm biên đối xứng gương và tính đạo hàm riêng bằng hàm tích chập số thực \texttt{convolve2d\_raw}: $f_x = f * \mathbf{W}_x$ và $f_y = f * \mathbf{W}_y$.
+    \item \textbf{Bước 3:} Duyệt qua từng điểm ảnh $(y, x)$:
+    \begin{itemize}
+        \item Tính biên độ gradient: $e[y, x] = \sqrt{f_x[y, x]^2 + f_y[y, x]^2}$.
+        \item Tính hướng gradient: $\phi[y, x] = \arctan2(f_y[y, x], f_x[y, x])$.
+    \end{itemize}
+    \item \textbf{Bước 4:} Chuẩn hóa biên độ số thực về kiểu \texttt{uint8} $[0, 255]$ bằng cắt ngưỡng trực tiếp.
+    \item \textbf{Bước 5:} Trả về các mảng kết quả biên độ và hướng góc.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:edge_first_second}:
+\begin{itemize}
+    \item Prewitt ($k=1$): Phản ánh rõ nét đường bao quanh khuôn mặt và vành mũ, thời gian $T = 189.762$ ms.
+    \item Sobel ($k=2$): Nhờ trọng số trung tâm 2, đường biên nổi bật dày hơn và ít bị nhiễu nền hơn Prewitt, thời gian $T = 183.666$ ms.
+    \item Frei-Chen ($k=\sqrt{2}$): Độ đẳng hướng vượt trội, thể hiện sắc nét các sợi lông vũ nằm chéo trên mũ Lenna, thời gian $T = 186.279$ ms.
+    \item Đối sánh với OpenCV (\texttt{cv2.filter2D} và \texttt{cv2.Sobel}): Toàn bộ đều đạt $\text{MSE} = 0.0000$, $\text{PSNR} = \infty$, $\text{SSIM} = 1.0000$ (trùng khớp tuyệt đối từng giá trị).
+\end{itemize}
+
+\subsection{Toán tử chéo Roberts}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$ kích thước $M \times N$.
+    \item \textbf{Đầu ra:} Bộ giá trị biên độ và hướng gradient chéo.
+    \item \textbf{Hàm thực thi:} \texttt{roberts\_edge(image, use\_l1\_norm=False)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Sử dụng đạo hàm chéo bậc nhất trên cửa sổ $2 \times 2$:
+\begin{equation}
+\mathbf{W}_x = \begin{bmatrix} 0 & 1 \\ -1 & 0 \end{bmatrix}, \quad
+\mathbf{W}_y = \begin{bmatrix} 1 & 0 \\ 0 & -1 \end{bmatrix}
+\end{equation}
+Quy trình thực hiện:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Khởi tạo hai mặt nạ chéo $2 \times 2$.
+    \item \textbf{Bước 2:} Đệm biên đối xứng gương và tích chập số thực: $f_x = f * \mathbf{W}_x$, $f_y = f * \mathbf{W}_y$.
+    \item \textbf{Bước 3:} Duyệt từng điểm ảnh, tính biên độ $e(x,y) = \sqrt{f_x^2 + f_y^2}$ và hướng $\phi(x,y) = \arctan2(f_y, f_x)$.
+    \item \textbf{Bước 4:} Cắt ngưỡng và chuyển đổi mảng biên độ sang \texttt{uint8}.
+    \item \textbf{Bước 5:} Trả về các thành phần kết quả.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:edge_first_second} (ô Roberts): đường biên rất mảnh và nhạy cảm với các đường xiên. Đối sánh với \texttt{cv2.filter2D}: $T_{\text{custom}} = 103.070$ ms so với $T_{\text{OpenCV}} = 0.350$ ms, $\text{MSE} = 0.0000$, $\text{PSNR} = \infty$, $\text{SSIM} = 1.0000$.
+
+\subsection{Toán tử Laplace}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$.
+    \item \textbf{Đầu ra:} Bộ đôi \texttt{(laplace\_uint8, laplace\_raw)} gồm ảnh biên độ uint8 và mảng đạo hàm bậc 2 số thực.
+    \item \textbf{Hàm thực thi:} \texttt{laplace\_edge(image)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Toán tử vi phân vô hướng bậc hai đẳng hướng độc lập với hướng biên:
+\begin{equation}
+\nabla^2 f = \frac{\partial^2 f}{\partial x^2} + \frac{\partial^2 f}{\partial y^2} \approx f * \begin{bmatrix} 0 & 1 & 0 \\ 1 & -4 & 1 \\ 0 & 1 & 0 \end{bmatrix}
+\label{eq:laplace_kernel}
+\end{equation}
+Quy trình thực hiện:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Khởi tạo mặt nạ tích chập Laplace $3 \times 3$ với tâm bằng $-4$ và 4 lân cận trực tiếp bằng $1$.
+    \item \textbf{Bước 2:} Tích chập số thực với ảnh đầu vào: $\text{raw} = \text{convolve2d\_raw}(f, \mathbf{K}_{\text{Laplace}})$.
+    \item \textbf{Bước 3:} Lấy trị tuyệt đối của đạo hàm bậc hai và cắt ngưỡng về $[0, 255]$ để hiển thị trực quan.
+    \item \textbf{Bước 4:} Trả về ảnh kết quả uint8 và mảng số thực.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:edge_first_second} (ô Laplace): phản hồi biên cạnh dạng đường bao kép đối xứng hai bên đường biên thực. Đối sánh với \texttt{cv2.Laplacian}: $T_{\text{custom}} = 96.185$ ms so với $T_{\text{OpenCV}} = 0.142$ ms, $\text{MSE} = 0.0000$, $\text{PSNR} = \infty$, $\text{SSIM} = 1.0000$.
+
+\subsection{Toán tử Laplace of Gaussian}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$; kích thước mặt nạ $k=5$; độ lệch chuẩn $\sigma = 1.0$.
+    \item \textbf{Đầu ra:} Bộ 3 giá trị \texttt{(log\_uint8, log\_raw, log\_kernel)}.
+    \item \textbf{Hàm thực thi:} \texttt{log\_edge(image, ksize=5, sigma=1.0)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Khử nhiễu bằng lọc Gaussian trước khi tính Laplace thông qua tích chập với hạt nhân dạng nón Mexico:
+\begin{equation}
+\nabla^2 G(x,y,\sigma) = \frac{1}{\pi \sigma^4} \left[ \frac{x^2 + y^2}{2\sigma^2} - 1 \right] e^{-\frac{x^2 + y^2}{2\sigma^2}}
+\label{eq:log_kernel}
+\end{equation}
+Quy trình thực hiện gồm các bước:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Sinh mặt nạ LoG kích thước $5 \times 5$: tính giá trị từng phần tử theo công thức (\ref{eq:log_kernel}), sau đó trừ giá trị trung bình để tổng các hệ số trong mặt nạ đúng bằng 0.
+    \item \textbf{Bước 2:} Đệm biên đối xứng gương và tích chập số thực: $\text{raw} = \text{convolve2d\_raw}(f, \mathbf{K}_{\text{LoG}})$.
+    \item \textbf{Bước 3:} Chuẩn hóa biên độ phản hồi LoG về dải $[0, 255]$ để quan sát trực quan.
+    \item \textbf{Bước 4:} Trả về mảng ảnh kết quả uint8, mảng số thực và ma trận hạt nhân LoG.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:edge_first_second} (ô LoG Mexican Hat): nhờ bước làm mịn Gaussian tích hợp sẵn trong hạt nhân, LoG triệt tiêu sạch nhiễu hạt nền tốt hơn hẳn so với toán tử Laplace thuần túy. Đối sánh với OpenCV: $T_{\text{custom}} = 205.090$ ms, $\text{MSE} = 0.0000$, $\text{PSNR} = \infty$, $\text{SSIM} = 1.0000$.
+
+\subsection{Phương pháp Canny}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$; ngưỡng dưới $T_{\text{low}} = 50.0$; ngưỡng trên $T_{\text{high}} = 120.0$; kích thước lọc Gaussian $k=5$; độ lệch chuẩn $\sigma = 1.0$.
+    \item \textbf{Đầu ra:} Dictionary chứa ảnh biên cuối cùng (\texttt{"edges"}) và kết quả trung gian 5 bước: \texttt{"step1\_smoothed"}, \texttt{"step2\_magnitude"}, \texttt{"step3\_nms"}, \texttt{"step4\_thresholded"}, \texttt{"step5\_final"}.
+    \item \textbf{Hàm thực thi:} \texttt{canny\_edge(image, t\_low=50.0, t\_high=120.0, gaussian\_ksize=5, sigma=1.0)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Quy trình 5 bước tối ưu theo tiêu chuẩn John F. Canny \cite{canny1986computational}:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Làm mịn ảnh bằng bộ lọc Gaussian tự cài đặt: $f_{\text{smooth}} = \text{gaussian\_filter}(f, \, 5, \, 1.0)$ để triệt tiêu nhiễu tần số cao.
+    \item \textbf{Bước 2:} Dùng toán tử Sobel $3 \times 3$ tính hai thành phần đạo hàm riêng $f_x, f_y$, suy ra biên độ $e(x,y) = \sqrt{f_x^2 + f_y^2}$ và hướng gradient $\phi(x,y) = \arctan2(f_y, f_x)$.
+    \item \textbf{Bước 3:} Nén phi cực đại (Non-Maximal Suppression): chuyển góc dốc sang $[0, 180^\circ)$ và lượng tử hóa vào 4 hướng chính:
+    \begin{itemize}
+        \item Hướng $0^\circ$ ($[0, 22.5^\circ) \cup [157.5^\circ, 180^\circ)$): so sánh $e(x,y)$ với hai lân cận trái - phải $(x-1, y)$ và $(x+1, y)$.
+        \item Hướng $45^\circ$ ($[22.5^\circ, 67.5^\circ)$): so sánh với hai lân cận chéo $(x+1, y+1)$ và $(x-1, y-1)$.
+        \item Hướng $90^\circ$ ($[67.5^\circ, 112.5^\circ)$): so sánh với hai lân cận trên - dưới $(x, y-1)$ và $(x, y+1)$.
+        \item Hướng $135^\circ$ ($[112.5^\circ, 157.5^\circ)$): so sánh với hai lân cận chéo $(x-1, y+1)$ và $(x+1, y-1)$.
+    \end{itemize}
+    Nếu $e(x,y)$ không phải cực đại cục bộ dọc theo hướng dốc, gán $e(x,y) = 0$ để làm mảnh đường biên xuống đúng 1 điểm ảnh.
+    \item \textbf{Bước 4:} Phân ngưỡng kép (Hysteresis Thresholding): phân loại điểm ảnh theo $T_{\text{low}}$ và $T_{\text{high}}$:
+    \begin{equation}
+    \text{Loại}(x,y) = \begin{cases}
+    \text{Biên mạnh (Strong = 255)} & \text{nếu } e_{\text{nms}}(x,y) \ge T_{\text{high}} \\
+    \text{Biên yếu (Weak = 100)}   & \text{nếu } T_{\text{low}} \le e_{\text{nms}}(x,y) < T_{\text{high}} \\
+    \text{Loại bỏ (0)}              & \text{nếu } e_{\text{nms}}(x,y) < T_{\text{low}}
+    \end{cases}
+    \end{equation}
+    Đồng thời đưa toàn bộ tọa độ các điểm biên mạnh vào hàng đợi \texttt{Queue}.
+    \item \textbf{Bước 5:} Theo vết liên thông bằng ngưỡng trễ bằng thuật toán BFS: duyệt lan truyền từ hàng đợi \texttt{Queue}, nếu một điểm biên yếu liên thông 8-láng giềng với một điểm biên mạnh thì chuyển nó thành biên mạnh ($255$) và đưa vào hàng đợi; các điểm biên yếu cô lập còn lại bị triệt tiêu về 0.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:canny_5_steps}: hiển thị trực quan toàn bộ kết quả trung gian của 5 bước trong quy trình. Các đường biên vành nón, khuôn mặt, sống mũi và mái tóc được làm mảnh thành đúng 1 điểm ảnh liên tục, sạch nhiễu hạt hoàn toàn. Đối sánh với hàm chuẩn \texttt{cv2.Canny}:
+\begin{itemize}
+    \item Thời gian thực thi: $T_{\text{custom}} = 431.288$ ms so với $T_{\text{OpenCV}} = 0.350$ ms.
+    \item Độ chính xác: $\text{SSIM} = 0.9892$, $\text{PSNR} = 27.09$ dB (đường nét biên chính trùng khớp hoàn toàn, chỉ chênh lệch nhẹ ở các đoạn biên yếu ngắt quãng).
+\end{itemize}
+
+\section{Hình ảnh minh chứng và đối sánh thực nghiệm}
+
+Hình \ref{fig:edge_first_second} thể hiện đối sánh các toán tử đạo hàm bậc nhất và bậc hai.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/figures/08_edge_first_and_second_order.png}
+    \caption{Các toán tử phát hiện biên cạnh bậc 1 và bậc 2}
+    \label{fig:edge_first_second}
+\end{figure}
+
+Hình \ref{fig:canny_5_steps} thể hiện quy trình 5 bước tối ưu của thuật toán Canny tự cài đặt và ảnh đối sánh từ hàm chuẩn OpenCV.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/figures/09_edge_canny_5_steps.png}
+    \caption{Quy trình chuẩn 5 bước của thuật toán Canny tự cài đặt và đối sánh với OpenCV}
+    \label{fig:canny_5_steps}
+\end{figure}
+
+\section{Tổng hợp đánh giá định lượng nhóm phát hiện biên cạnh}
+Bảng \ref{tab:eval_edge} trình bày các chỉ số định lượng đo đạc giữa thuật toán tự cài đặt và OpenCV:
+
+\begin{table}[H]
+\centering
+\caption{Đánh giá định lượng và hiệu năng nhóm phát hiện biên cạnh (Kích thước ảnh $150 \times 150$)}
+\label{tab:eval_edge}
+\fontsize{9pt}{13.5pt}\selectfont
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\linewidth}{|Y|C{1.6cm}|C{1.6cm}|C{1.4cm}|C{1.4cm}|C{1.6cm}|C{1.2cm}|}
+\hline
+\textbf{Toán tử} & \textbf{$T_{\text{custom}}$ (ms)} & \textbf{$T_{\text{OpenCV}}$ (ms)} & \textbf{Tỷ lệ} & \textbf{MSE} & \textbf{PSNR (dB)} & \textbf{SSIM} \\ \hline
+Prewitt ($k=1$) & 189.762 & 0.375 & $505.5\times$ & 0.0000 & $\infty$ & 1.0000 \\ \hline
+Sobel ($k=2$) & 183.666 & 0.368 & $499.0\times$ & 0.0000 & $\infty$ & 1.0000 \\ \hline
+Frei-Chen ($k=\sqrt{2}$) & 186.279 & 0.365 & $510.1\times$ & 0.0000 & $\infty$ & 1.0000 \\ \hline
+Roberts ($2 \times 2$) & 103.070 & 0.350 & $294.5\times$ & 0.0000 & $\infty$ & 1.0000 \\ \hline
+Laplace ($3 \times 3$) & 96.185 & 0.142 & $677.4\times$ & 0.0000 & $\infty$ & 1.0000 \\ \hline
+LoG dạng nón Mexico & 205.090 & 0.294 & $697.0\times$ & 0.0000 & $\infty$ & 1.0000 \\ \hline
+Canny (5 bước) & 431.288 & 0.350 & $1231.9\times$ & 127.16 & 27.09 & 0.9892 \\ \hline
+\end{tabularx}
+\end{table}

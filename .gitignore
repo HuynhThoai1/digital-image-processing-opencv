@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# LaTeX Build Artifacts
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.lof
+report/*.log
+report/*.lot
+report/*.out
+report/*.synctex.gz
+report/*.toc
+report/*.fls
+report/*.fdb_latexmk
+report/main.pdf
+
+# Reference Slides & Submission Archives
+ref/
+*.zip
+staging_submission/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/

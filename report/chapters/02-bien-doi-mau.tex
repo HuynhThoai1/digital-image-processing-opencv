@@ -1,0 +1,229 @@
+% !TEX root = ../main.tex
+\chapter{BIẾN ĐỔI MÀU}
+
+Phép biến đổi màu và biến đổi mức xám là các thao tác xử lý điểm ảnh cơ bản nhất trong xử lý ảnh số, hoạt động dựa trên nguyên lý ánh xạ độc lập từng điểm ảnh $g(x,y) = T\big(f(x,y)\big)$ mà không phụ thuộc vào vị trí không gian hay các điểm lân cận \cite{gonzalez2018digital}.
+
+\section{Các thuật toán biến đổi màu và mức xám}
+
+\subsection{Chuyển đổi ảnh màu BGR sang ảnh mức xám}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh màu đa kênh mảng 3 chiều kích thước $M \times N \times 3$ kiểu dữ liệu \texttt{uint8}, tương ứng 3 kênh màu theo thứ tự chuẩn BGR (Blue, Green, Red).
+    \item \textbf{Đầu ra:} Ảnh mức xám mảng 2 chiều kích thước $M \times N$ kiểu dữ liệu \texttt{uint8}, dải cường độ sáng $[0, 255]$.
+    \item \textbf{Hàm thực thi:} \texttt{bgr\_to\_grayscale(image\_bgr)} trong module \\ \texttt{modules.color\_transform}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Để chuyển đổi từ ảnh màu sang ảnh đơn kênh thể hiện độ chói, ta áp dụng công thức kết hợp tuyến tính theo khuyến nghị chuẩn quốc tế ITU-R BT.601:
+\begin{equation}
+Y(x,y) = \text{round}\big(0.299 \cdot R(x,y) + 0.587 \cdot G(x,y) + 0.114 \cdot B(x,y)\big)
+\label{eq:bgr2gray}
+\end{equation}
+Quy trình thực hiện gồm các bước sau:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Trích xuất kích thước chiều cao $M$ và chiều rộng $N$ từ ảnh đầu vào. Khởi tạo mảng kết quả $g$ kích thước $M \times N$ với các phần tử ban đầu bằng 0.
+    \item \textbf{Bước 2:} Duyệt qua từng tọa độ hàng $y \in [0, M-1]$ và từng cột $x \in [0, N-1]$ trên ảnh gốc.
+    \item \textbf{Bước 3:} Lấy giá trị 3 kênh màu tại tọa độ $(y, x)$: $B = \text{float}(image[y, x, 0])$, $G = \text{float}(image[y, x, 1])$, $R = \text{float}(image[y, x, 2])$.
+    \item \textbf{Bước 4:} Tính tổ hợp tuyến tính $v = \text{round}(0.299 \cdot R + 0.587 \cdot G + 0.114 \cdot B)$, sau đó cắt ngưỡng vào đoạn $[0, 255]$ và gán $g[y, x] = v$.
+    \item \textbf{Bước 5:} Trả về mảng ảnh kết quả $g$ kiểu số nguyên không dấu 8-bit.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Ảnh mức xám thu được (Hình \ref{fig:color_transform_all}, ô Original Grayscale) tái hiện trung thực độ sáng quang phổ của ảnh màu gốc Lenna, phân biệt rõ nét các dải sắc thái da mặt, vành mũ và nền hậu cảnh. Đối sánh định lượng với hàm chuẩn \texttt{cv2.cvtColor(img, cv2.COLOR\_BGR2GRAY)} của OpenCV:
+\begin{itemize}
+    \item Thời gian thực thi: $T_{\text{custom}} = 11.781$ ms so với $T_{\text{OpenCV}} = 0.023$ ms.
+    \item Độ chính xác: $\text{MSE} = 0.0000$, $\text{PSNR} = \infty$, $\text{SSIM} = 1.0000$ (trùng khớp tuyệt đối từng giá trị điểm ảnh).
+\end{itemize}
+
+\subsection{Biến đổi tuyến tính mức xám}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám $f$ kích thước $M \times N$ kiểu \texttt{uint8}; hệ số điều chỉnh độ tương phản $a > 0$ (mặc định 1.25); hệ số điều chỉnh độ sáng $b$ (mặc định 25.0).
+    \item \textbf{Đầu ra:} Ảnh mức xám kết quả $g$ kích thước $M \times N$ kiểu \texttt{uint8}.
+    \item \textbf{Hàm thực thi:} \texttt{linear\_transform(image, a=1.2, b=30.0)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Biến đổi tuyến tính bậc nhất điều chỉnh dải phân bố cường độ sáng:
+\begin{equation}
+g(x,y) = \text{clamp}\big(a \cdot f(x,y) + b, \, 0, \, 255\big)
+\label{eq:linear_transform}
+\end{equation}
+Trong đó hàm $\text{clamp}(v, 0, 255) = \min(255, \max(0, \text{round}(v)))$ bảo đảm không tràn số nguyên. Quy trình thực hiện gồm các bước:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Khởi tạo ma trận kết quả $g$ cùng kích thước $M \times N$ với ảnh gốc.
+    \item \textbf{Bước 2:} Lặp qua từng tọa độ hàng $y$ và cột $x$ trên ảnh gốc.
+    \item \textbf{Bước 3:} Áp dụng phương trình bậc nhất tính giá trị thực $v = a \cdot f(y, x) + b$.
+    \item \textbf{Bước 4:} Cắt ngưỡng an toàn: nếu $v < 0$ thì gán $v = 0$; nếu $v > 255$ thì gán $v = 255$; làm tròn số nguyên và gán vào $g[y, x]$.
+    \item \textbf{Bước 5:} Trả về ma trận ảnh kết quả $g$.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Kết quả thực nghiệm với tham số $a=1.25, b=25$ được minh chứng tại Hình \ref{fig:color_transform_all} (ô Linear): bức ảnh sáng hơn, độ tương phản giữa mái tóc và vành nón tăng lên rõ rệt. Đối sánh với hàm \texttt{cv2.addWeighted} của OpenCV:
+\begin{itemize}
+    \item Thời gian thực thi: $T_{\text{custom}} = 6.186$ ms so với $T_{\text{OpenCV}} = 0.079$ ms.
+    \item Độ chính xác: $\text{MSE} = 0.3400$, $\text{PSNR} = 52.82$ dB, $\text{SSIM} = 1.0000$ (sai số cực tiểu do quy tắc làm tròn dấu phẩy động giữa C++ và Python).
+\end{itemize}
+
+\subsection{Biến đổi co giãn dải mức xám}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám có độ tương phản thấp; dải mức xám gốc $[f_1, f_2]$ (nếu bỏ trống, tự động lấy cực tiểu và cực đại); dải mong muốn $[g_1, g_2]$ (mặc định $[0, 255]$).
+    \item \textbf{Đầu ra:} Ảnh mức xám đã được co giãn toàn bộ dải động.
+    \item \textbf{Hàm thực thi:} \texttt{contrast\_stretching(image, f1=None, f2=None, g1=0.0, g2=255.0)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Thuật toán ánh xạ dải mức xám hẹp $[f_{\min}, f_{\max}]$ lấp đầy dải mức xám mong muốn $[g_{\min}, g_{\max}]$:
+\begin{equation}
+g(x,y) = \frac{g_{\max} - g_{\min}}{f_{\max} - f_{\min}} \cdot \big(f(x,y) - f_{\min}\big) + g_{\min}
+\label{eq:contrast_stretching}
+\end{equation}
+Quy trình thực hiện gồm các bước:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Tìm giá trị cực tiểu $f_{\min} = \min_{(x,y)} f(x,y)$ và cực đại $f_{\max} = \max_{(x,y)} f(x,y)$ trên toàn ảnh nếu chưa được chỉ định.
+    \item \textbf{Bước 2:} Kiểm tra điều kiện suy biến: nếu $|f_{\max} - f_{\min}| < 10^{-9}$ (ảnh hoàn toàn đồng nhất), trả về bản sao ảnh gốc để tránh chia cho 0.
+    \item \textbf{Bước 3:} Tính hệ số khuếch đại tỉ lệ $s = (g_2 - g_1) / (f_{\max} - f_{\min})$.
+    \item \textbf{Bước 4:} Duyệt từng điểm ảnh $(y, x)$, tính $v = \text{round}\big(s \cdot (f(y, x) - f_{\min}) + g_1\big)$, cắt ngưỡng $[0, 255]$ và gán vào $g[y, x]$.
+    \item \textbf{Bước 5:} Trả về mảng ảnh kết quả $g$.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Kết quả minh chứng tại Hình \ref{fig:color_transform_all} (ô Contrast Stretching): dải mức xám được kéo giãn tối đa, tạo độ sâu quang học rõ nét hơn ảnh gốc. Đối sánh với hàm chuẩn \texttt{cv2.normalize} của OpenCV:
+\begin{itemize}
+    \item Thời gian thực thi: $T_{\text{custom}} = 8.617$ ms so với $T_{\text{OpenCV}} = 0.026$ ms.
+    \item Độ chính xác: $\text{MSE} = 0.0000$, $\text{PSNR} = \infty$, $\text{SSIM} = 1.0000$ (trùng khớp hoàn toàn).
+\end{itemize}
+
+\subsection{Biến đổi phi tuyến Logarithm}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám đầu vào kiểu \texttt{uint8}; hằng số chuẩn hóa $c$ (tùy chọn).
+    \item \textbf{Đầu ra:} Ảnh mức xám đã được mở rộng vùng tối và nén vùng sáng.
+    \item \textbf{Hàm thực thi:} \texttt{log\_transform(image, c=None)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Hàm biến đổi Logarithm mở rộng các giá trị mức xám thấp:
+\begin{equation}
+g(x,y) = c \cdot \ln\big(1 + |f(x,y)|\big), \quad \text{với } c = \frac{255}{\ln\big(1 + \max_{(x,y)} f(x,y)\big)}
+\label{eq:log_transform}
+\end{equation}
+Quy trình thực hiện gồm các bước:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Quét ảnh tìm giá trị mức xám cực đại $M_f = \max(f)$.
+    \item \textbf{Bước 2:} Tính hằng số chuẩn hóa $c = 255.0 / \ln(1.0 + M_f)$ (nếu $M_f = 0$ gán $c = 1.0$).
+    \item \textbf{Bước 3:} Khởi tạo ma trận kết quả $g$ kích thước $M \times N$.
+    \item \textbf{Bước 4:} Duyệt từng điểm ảnh $(y, x)$, tính $v = \text{round}\big(c \cdot \ln(1.0 + f(y, x))\big)$, cắt ngưỡng $[0, 255]$ và gán vào $g[y, x]$.
+    \item \textbf{Bước 5:} Trả về ma trận ảnh $g$.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:color_transform_all} (ô Log Transform): các chi tiết nền hậu cảnh trong vùng bóng tối phía sau Lenna được kéo sáng rõ rệt mà không làm cháy trắng các vùng sáng khác. Đối sánh với bảng tra cứu \texttt{cv2.LUT} của OpenCV:
+\begin{itemize}
+    \item Thời gian thực thi: $T_{\text{custom}} = 10.187$ ms so với $T_{\text{OpenCV}} = 1.351$ ms.
+    \item Độ chính xác: $\text{MSE} = 0.0000$, $\text{PSNR} = \infty$, $\text{SSIM} = 1.0000$.
+\end{itemize}
+
+\subsection{Biến đổi phi tuyến lũy thừa Gamma}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám; số mũ lũy thừa $\gamma > 0$ (mặc định $0.5$); hằng số chuẩn hóa $c = 255^{1 - \gamma}$.
+    \item \textbf{Đầu ra:} Ảnh mức xám đã hiệu chỉnh phi tuyến theo đường cong Gamma.
+    \item \textbf{Hàm thực thi:} \texttt{gamma\_transform(image, gamma=0.5, c=None)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Hàm biến đổi lũy thừa Gamma điều chỉnh độ cong phi tuyến của đường đặc tuyến mức xám:
+\begin{equation}
+g(x,y) = c \cdot [f(x,y)]^\gamma = 255 \cdot \left(\frac{f(x,y)}{255}\right)^\gamma
+\label{eq:gamma_transform}
+\end{equation}
+Khi $\gamma < 1$, đường cong lồi lên làm sáng vùng tối; khi $\gamma > 1$, đường cong võng xuống làm tăng tương phản vùng sáng. Quy trình gồm các bước:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Tính toán hằng số chuẩn hóa $c = 255.0^{1.0 - \gamma}$.
+    \item \textbf{Bước 2:} Khởi tạo ma trận kết quả $g$ kích thước $M \times N$.
+    \item \textbf{Bước 3:} Duyệt từng điểm ảnh $(y, x)$ trên ảnh gốc.
+    \item \textbf{Bước 4:} Tính $v = \text{round}\big(c \cdot [f(y, x)]^\gamma\big)$, cắt ngưỡng $[0, 255]$ và gán vào $g[y, x]$.
+    \item \textbf{Bước 5:} Trả về ma trận ảnh $g$.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:color_transform_all} (ô Gamma 0.5 và ô Gamma 2.0): với $\gamma = 0.5$, ảnh sáng tự nhiên; với $\gamma = 2.0$, vùng tối sâu hơn và tương phản vùng sáng được tôn lên rõ nét. Đối sánh với \texttt{cv2.LUT} của OpenCV:
+\begin{itemize}
+    \item Thời gian thực thi: $T_{\text{custom}} = 7.192$ ms so với $T_{\text{OpenCV}} = 1.319$ ms.
+    \item Độ chính xác: $\text{MSE} = 0.0000$, $\text{PSNR} = \infty$, $\text{SSIM} = 1.0000$.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/figures/01_color_linear_log_gamma.png}
+    \caption{Kết quả thực nghiệm các phép biến đổi mức xám tuyến tính và phi tuyến}
+    \label{fig:color_transform_all}
+\end{figure}
+
+\subsection{Cân bằng lược đồ xám}
+
+\subsubsection{Xác định đầu vào và đầu ra}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Ảnh mức xám có độ tương phản kém; tổng số mức xám $n_G = 256$.
+    \item \textbf{Đầu ra:} Bộ 3 giá trị \texttt{(result\_image, H\_orig, T\_norm)} gồm ảnh sau cân bằng, mảng lược đồ gốc $H$ và bảng tra ánh xạ $T$.
+    \item \textbf{Hàm thực thi:} \texttt{histogram\_equalization(image, n\_G=256)}.
+\end{itemize}
+
+\subsubsection{Mô tả thuật toán}
+Cân bằng lược đồ xám phân bố lại các mức xám sao cho hàm mật độ xác suất tiệm cận đều: $p_g(g) \approx \text{const}$. Quy trình cài đặt 5 bước nguyên bản:
+\begin{itemize}[label={--}]
+    \item \textbf{Bước 1:} Khởi tạo mảng lược đồ $H$ chiều dài $n_G = 256$ với các phần tử ban đầu bằng 0.
+    \item \textbf{Bước 2:} Tính lược đồ xám $H$ bằng cách duyệt toàn bộ điểm ảnh trên bức ảnh kích thước $M \times N$:
+    \begin{equation}
+    H\big[f(y, x)\big] \leftarrow H\big[f(y, x)\big] + 1
+    \end{equation}
+    \item \textbf{Bước 3:} Tính lược đồ tích lũy $T$: gán $T[0] = H[0]$; với mọi $p \in \{1, 2, \dots, n_G - 1\}$, tính:
+    \begin{equation}
+    T[p] = T[p-1] + H[p]
+    \end{equation}
+    \item \textbf{Bước 4:} Chuẩn hóa bảng ánh xạ $T$ về đoạn $[0, n_G - 1]$:
+    \begin{equation}
+    T[p] = \text{round}\left( \frac{n_G - 1}{M \times N} \cdot T[p] \right)
+    \end{equation}
+    \item \textbf{Bước 5:} Tạo ảnh kết quả $g$ bằng cách ánh xạ từng điểm ảnh gốc: $g(y, x) = T\big[f(y, x)\big]$.
+\end{itemize}
+
+\subsubsection{Kết quả thực nghiệm}
+Minh chứng tại Hình \ref{fig:hist_equal_all}: ảnh đầu vào có tương phản thấp (lược đồ bị co cụm trong khoảng $[60, 140]$). Sau khi áp dụng thuật toán, phổ mức xám được trải đều toàn dải $[0, 255]$, chi tiết khuôn mặt và trang phục trở nên sắc sảo. Đối sánh với hàm chuẩn \texttt{cv2.equalizeHist} của OpenCV:
+\begin{itemize}
+    \item Thời gian thực thi: $T_{\text{custom}} = 6.098$ ms so với $T_{\text{OpenCV}} = 0.029$ ms.
+    \item Độ chính xác: $\text{MSE} = 0.0000$, $\text{PSNR} = \infty$, $\text{SSIM} = 1.0000$ (trùng khớp hoàn hảo từng điểm ảnh).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/figures/02_color_histogram_equalization.png}
+    \caption{Đối sánh kết quả Cân bằng lược đồ xám tự cài đặt và OpenCV cùng biểu đồ Histogram}
+    \label{fig:hist_equal_all}
+\end{figure}
+
+\section{Tổng hợp đánh giá định lượng nhóm biến đổi màu}
+Bảng \ref{tab:eval_color} tổng hợp các chỉ số định lượng đo đạc giữa thuật toán tự cài đặt và OpenCV trên ảnh mẫu kích thước $150 \times 150$:
+
+\begin{table}[H]
+\centering
+\caption{Đánh giá định lượng và hiệu năng nhóm biến đổi màu (Kích thước ảnh $150 \times 150$)}
+\label{tab:eval_color}
+\begin{tabularx}{\linewidth}{|Y|C{1.7cm}|C{1.8cm}|C{1.3cm}|C{1.4cm}|C{1.6cm}|C{1.3cm}|}
+\hline
+\textbf{Thuật toán} & \textbf{$T_{\text{custom}}$ (ms)} & \textbf{$T_{\text{OpenCV}}$ (ms)} & \textbf{Tỷ lệ} & \textbf{MSE} & \textbf{PSNR (dB)} & \textbf{SSIM} \\ \hline
+BGR $\to$ Mức xám & 11.781 & 0.023 & $504.2\times$ & 0.0000 & $\infty$ & 1.0000 \\ \hline
+Tuyến tính ($a=1.25, b=25$) & 6.186 & 0.079 & $78.3\times$ & 0.3400 & 52.82 & 1.0000 \\ \hline
+Co giãn tương phản & 8.617 & 0.026 & $332.3\times$ & 0.0000 & $\infty$ & 1.0000 \\ \hline
+Logarithm & 10.187 & 1.351 & $7.5\times$ & 0.0000 & $\infty$ & 1.0000 \\ \hline
+Gamma ($\gamma=0.5$) & 7.192 & 1.319 & $5.5\times$ & 0.0000 & $\infty$ & 1.0000 \\ \hline
+Cân bằng lược đồ xám & 6.098 & 0.029 & $211.5\times$ & 0.0000 & $\infty$ & 1.0000 \\ \hline
+\end{tabularx}
+\end{table}

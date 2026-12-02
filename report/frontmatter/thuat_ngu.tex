@@ -1,0 +1,45 @@
+% !TEX root = ../main.tex
+\clearpage
+\chapter*{DANH MỤC THUẬT NGỮ \& VIẾT TẮT}
+\addcontentsline{toc}{chapter}{DANH MỤC THUẬT NGỮ \& VIẾT TẮT}
+
+Bảng dưới đây thống kê và giải thích các thuật ngữ chuyên môn cùng các từ viết tắt được sử dụng trong báo cáo:
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\linewidth}{|L{3.6cm}|Y|}
+\hline
+\textbf{Thuật ngữ / Viết tắt} & \textbf{Ý nghĩa và Diễn giải chi tiết} \\ \hline
+
+\textbf{OpenCV} & Thư viện mã nguồn mở tiêu chuẩn cho các bài toán xử lý ảnh và thị giác máy tính. \\ \hline
+
+\textbf{Ảnh mức xám} & Ảnh đơn kênh, mỗi điểm ảnh mang một giá trị biểu diễn cường độ ánh sáng trong khoảng $[0, 255]$. \\ \hline
+
+\textbf{Lược đồ xám} & Biểu đồ thể hiện tần suất xuất hiện của từng mức xám trên toàn bộ bức ảnh. \\ \hline
+
+\textbf{Hàm phân bố tích lũy} & Hàm tích lũy xác suất của các mức xám, dùng làm cơ sở ánh xạ trong cân bằng lược đồ xám. \\ \hline
+
+\textbf{Biến đổi Affine} & Phép biến đổi hình học bảo toàn tính thẳng hàng và tỷ lệ song song giữa các điểm ảnh. \\ \hline
+
+\textbf{Định thức Jacobian} & Định thức ma trận đạo hàm riêng, dùng để kiểm tra tính khả nghịch của phép biến đổi tọa độ. \\ \hline
+
+\textbf{Ánh xạ ngược} & Phương pháp duyệt từng tọa độ trên ảnh kết quả và tìm ngược về ảnh gốc nhằm triệt tiêu hoàn toàn hiện tượng lỗ trống. \\ \hline
+
+\textbf{Nội suy mức xám} & Phép ước lượng giá trị mức xám tại các tọa độ số thực (gồm nội suy láng giềng gần nhất và nội suy song tuyến tính). \\ \hline
+
+\textbf{Tích chập không gian} & Phép toán trượt mặt nạ trọng số trên từng vùng lân cận của ảnh để làm mịn hoặc lọc biên cạnh. \\ \hline
+
+\textbf{Bộ lọc MMSE} & Bộ lọc tối thiểu hóa sai số bình phương trung bình, tự động điều chỉnh mức độ làm mịn dựa trên tỷ số phương sai nhiễu và phương sai cục bộ. \\ \hline
+
+\textbf{Toán tử LoG} & Toán tử kết hợp lọc mịn Gaussian và đạo hàm bậc hai Laplace, có hạt nhân dạng nón Mexico. \\ \hline
+
+\textbf{Nén phi cực đại} & Kỹ thuật triệt tiêu các điểm không phải cực đại cục bộ dọc theo hướng dốc gradient nhằm làm mảnh đường biên xuống độ dày 1 điểm ảnh. \\ \hline
+
+\textbf{MSE} & Sai số bình phương trung bình giữa ảnh tự cài đặt và ảnh đối chứng. \\ \hline
+
+\textbf{PSNR} & Tỷ số tín hiệu cực đại trên nhiễu (đơn vị decibel - dB), đánh giá độ trung thực tín hiệu của ảnh sau xử lý. \\ \hline
+
+\textbf{SSIM} & Chỉ số tương đồng cấu trúc, đánh giá mức độ tương đồng thị giác theo cảm nhận mắt người. \\ \hline
+
+\end{tabularx}
+\end{table}
